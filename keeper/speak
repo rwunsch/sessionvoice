@@ -6,6 +6,10 @@
 #
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
+# On Linux (EARS_AUDIO_OS, else uname -s) SwitchAudioSource is pactl, through ears.pulse (docs/linux.md)
+if [ "${EARS_AUDIO_OS:-$(uname -s)}" = Linux ]; then
+  SwitchAudioSource() { "${EARS_PY:-$D/../.venv/bin/python}" -m ears.pulse sas "$@"; }
+fi
 [ $# -ge 1 ] || { echo "usage: speak TEXT" >&2; exit 1; }
 # tab-separated: device names have spaces ("MacBook Pro Speakers" read as
 # "MacBook" + voice "Pro Speakers" the first time one was picked)

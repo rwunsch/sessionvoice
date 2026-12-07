@@ -143,11 +143,18 @@ def _run(argv: list[str], timeout: float = 10.0) -> subprocess.CompletedProcess 
 def port_holder(port: int = PORT, listed: dict[str, str] | None = None) -> Holder | None:
     """The process listening on PORT on ANY address (``*``, 127.0.0.1, ``::1``), named by its
     command and, when launchd runs it, its label. None: lsof sees no listener, or there is no
-    lsof (the connect check still runs). Not root, lsof sees only this user's processes."""
+    lsof (the connect check still runs). Not root, lsof sees only this user's processes.
+    No lsof at all (a bare Linux): ``ss -ltnpH``, which names the same pids."""
     r = _run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fp"])
-    if r is None or r.returncode != 0:
+    if r is None:
+        r = _run(["ss", "-ltnpH", f"sport = :{port}"])
+        if r is None or r.returncode != 0:
+            return None
+        pids = [int(p) for p in _SS_PID.findall(r.stdout)]
+    elif r.returncode != 0:
         return None
-    pids = [int(l[1:]) for l in r.stdout.splitlines() if l.startswith("p") and l[1:].isdigit()]
+    else:
+        pids = [int(l[1:]) for l in r.stdout.splitlines() if l.startswith("p") and l[1:].isdigit()]
     if not pids:
         return None
     pid = pids[0]
@@ -155,6 +162,9 @@ def port_holder(port: int = PORT, listed: dict[str, str] | None = None) -> Holde
     command = (ps.stdout.strip() or None) if ps is not None and ps.returncode == 0 else None
     label = next((lab for lab, p in (listed or {}).items() if p == str(pid)), None)
     return Holder(pid=pid, command=command, label=label)
+
+
+_SS_PID = re.compile(r"pid=(\d+)")
 
 
 def connects(host: str = HOST, port: int = PORT, timeout: float = 0.3) -> bool:
@@ -249,7 +259,8 @@ def loaded_jobs(agents: Path, listed: dict[str, str], port: int = PORT,
     """The launch jobs that run mlx_audio.server on PORT, under ANY label, with their state:
     the user's AGENTS and /Library/LaunchAgents (their pid from ``listed``, launchctl list), and
     /Library/LaunchDaemons (from ``launchctl print system/LABEL``). A system job is invisible
-    to a non-root lsof, so a loaded one that is down must still stop an install. Read only."""
+    to a non-root lsof, so a loaded one that is down must still stop an install. Read only.
+    Off macOS none of these folders exists, so the scan finds nothing and runs no launchctl."""
     jobs = []
     for d in (agents, SYSTEM_AGENTS if system_agents is None else system_agents):
         for label, path in _servers(d, port):

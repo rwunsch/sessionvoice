@@ -24,6 +24,10 @@ NO_SEPARATOR_HOME = "/nonexistent/sessionvoice-test/separator-home"
 MAIL_FENCE_ROOT = "/nonexistent/sessionvoice-test/mail"
 
 FENCE: dict = {
+    # ...nor take the runner's audio path: on a Linux host the keeper, has-input.sh, speak, the
+    # mic check and `mouth devices` would ask pactl (docs/linux.md). Darwin keeps the macOS paths
+    # the ones tested on any host; tests/test_pulse.py sets Linux where it means to.
+    "EARS_AUDIO_OS": "Darwin",
     # ...nor reaches a real audio device (EARS-320): the host's choice of output device
     # never reaches a test.
     "MOUTH_DEVICE": None,

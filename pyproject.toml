@@ -8,7 +8,7 @@ license-files = ["LICENSE"]
 # Capped at what installs: mlx 0.32.2 and onnxruntime 1.30.0 ship no cp315
 # wheel and no sdist. Raise the cap when they do; tests/test_lock_wheels.py checks every
 # Python the range admits, and fails an uncapped range that cannot install on 3.15.
-requires-python = ">=3.10,<3.15"
+requires-python = ">=3.11,<3.15"
 authors = [{ name = "Mike Bailey", email = "mike@sessionkit.ai" }]
 classifiers = [
     "Development Status :: 3 - Alpha",

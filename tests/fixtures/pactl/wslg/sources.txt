@@ -1,0 +1,43 @@
+Source #1
+	State: SUSPENDED
+	Name: RDPSink.monitor
+	Description: Monitor of RDP Sink
+	Driver: module-rdp-sink.c
+	Sample Specification: s16le 2ch 44100Hz
+	Channel Map: front-left,front-right
+	Owner Module: 19
+	Mute: no
+	Volume: front-left: 65536 / 100% / 0.00 dB,   front-right: 65536 / 100% / 0.00 dB
+	        balance 0.00
+	Base Volume: 65536 / 100% / 0.00 dB
+	Monitor of Sink: RDPSink
+	Latency: 0 usec, configured 0 usec
+	Flags: DECIBEL_VOLUME LATENCY 
+	Properties:
+		device.description = "Monitor of RDP Sink"
+		device.class = "monitor"
+		device.icon_name = "audio-input-microphone"
+	Formats:
+		pcm
+
+Source #2
+	State: SUSPENDED
+	Name: RDPSource
+	Description: RDP Source
+	Driver: module-rdp-source.c
+	Sample Specification: s16le 1ch 44100Hz
+	Channel Map: mono
+	Owner Module: 20
+	Mute: no
+	Volume: mono: 65536 / 100% / 0.00 dB
+	        balance 0.00
+	Base Volume: 65536 / 100% / 0.00 dB
+	Monitor of Sink: n/a
+	Latency: 0 usec, configured 0 usec
+	Flags: DECIBEL_VOLUME LATENCY 
+	Properties:
+		device.description = "RDP Source"
+		device.class = "abstract"
+		device.icon_name = "audio-input-microphone"
+	Formats:
+		pcm

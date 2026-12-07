@@ -1,0 +1,5 @@
+Server String: /run/user/1000/pulse/native
+Server Name: pulseaudio
+Server Version: 15.99.1
+Default Sink: bluez_sink.AA_BB_CC_DD_EE_FF.a2dp_sink
+Default Source: alsa_input.pci-0000_00_1f.3.analog-stereo

@@ -1,0 +1,5 @@
+Server String: unix:/mnt/wslg/PulseServer
+Server Name: pulseaudio
+Server Version: 16.1-8-g6f04
+Default Sink: RDPSink
+Default Source: RDPSource

@@ -34,7 +34,7 @@ export PYTHONPATH="$bin/../src${PYTHONPATH:+:$PYTHONPATH}"
 if [ -n "${MOUTH_PYTHON:-}" ]; then
   py=$MOUTH_PYTHON
   if [ ! -x "$py" ]; then
-    echo "mouth-timeline: MOUTH_PYTHON=$py is not an executable python; point it at Python 3.10 or later, or unset it" >&2
+    echo "mouth-timeline: MOUTH_PYTHON=$py is not an executable python; point it at Python 3.11 or later, or unset it" >&2
     exit 2
   fi
 else
@@ -44,7 +44,7 @@ else
     if [ -x "$c" ]; then py=$c; break; fi
   done
   if [ -z "$py" ]; then
-    echo "mouth-timeline: no python found (no $bin/../.venv, no sessionkit or sessionvoice tool in $tools); it needs Python 3.10 or later: run \`uv tool install --python 3.14 sessionkit\` (or \`uv sync\` in a checkout), or set MOUTH_PYTHON" >&2
+    echo "mouth-timeline: no python found (no $bin/../.venv, no sessionkit or sessionvoice tool in $tools); it needs Python 3.11 or later: run \`uv tool install --python 3.14 sessionkit\` (or \`uv sync\` in a checkout), or set MOUTH_PYTHON" >&2
     exit 2
   fi
 fi

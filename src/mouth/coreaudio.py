@@ -9,8 +9,11 @@ PortAudio is not asked: it caches the device list AND the default at init
 reached by ctypes (``AudioObjectGetPropertyData`` on the system object), with
 nothing to install.
 
-Every function here returns ``None`` off darwin, and on ANY failure (no
-framework, a non-zero OSStatus, a device with no such property). None means
+On Linux (``EARS_AUDIO_OS``, else the platform) the four public functions ask
+PulseAudio through ``pactl`` instead (:mod:`ears.pulse`, docs/linux.md).
+
+Every function here returns ``None`` off darwin and Linux, and on ANY failure (no
+framework, a non-zero OSStatus, a device with no such property, no pactl). None means
 unknown, and a caller omits it; it never raises into the CLI.
 """
 
@@ -128,13 +131,28 @@ def _name(dev: Optional[int]) -> Optional[str]:
         cf.CFRelease(ref)                            # a copied CFString: ours to release
 
 
+def _pulse():
+    """:mod:`ears.pulse` when the audio path is Linux's, else None."""
+    try:
+        from ears import pulse
+    except Exception:
+        return None
+    return pulse if pulse.audio_os() == "Linux" else None
+
+
 def default_output_name() -> Optional[str]:
     """The name of the system's current default output, or None."""
+    p = _pulse()
+    if p is not None:
+        return p.default_output_name()
     return _quiet(lambda: _name(_default_device(DEFAULT_OUTPUT)))
 
 
 def default_input_name() -> Optional[str]:
     """The name of the system's current default input, or None."""
+    p = _pulse()
+    if p is not None:
+        return p.default_input_name()
     return _quiet(lambda: _name(_default_device(DEFAULT_INPUT)))
 
 
@@ -162,6 +180,9 @@ def _clamp(v: float) -> float:
 
 def output_volume() -> Optional[float]:
     """The default output's volume, 0.0 to 1.0, or None (unknown: many HDMI and BT sinks)."""
+    p = _pulse()
+    if p is not None:
+        return p.output_volume()
     return _quiet(_volume)
 
 
@@ -177,4 +198,7 @@ def _muted() -> Optional[bool]:
 
 def output_muted() -> Optional[bool]:
     """True if the default output is muted, False if not, None if it has no mute."""
+    p = _pulse()
+    if p is not None:
+        return p.output_muted()
     return _quiet(_muted)

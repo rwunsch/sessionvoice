@@ -80,6 +80,16 @@ if [ -n "${EARS_W:-}" ]; then
 fi
 [ -x "$PY" ] || { echo "ears-keeper: no python at $PY - run \`uv sync --extra capture\` in $ROOT, or set EARS_PY" >&2; exit 2; }
 HEARD="$PY -m ears.heard"
+# The audio path: Core Audio on a Mac, pactl on Linux (docs/linux.md). EARS_AUDIO_OS overrides.
+AUDIO_OS="${EARS_AUDIO_OS:-$(uname -s)}"
+# --- linux audio: pactl, through ears.pulse, stands in for SwitchAudioSource and system_profiler (tests/test_pulse.py runs this alone) ---
+# On Linux, SwitchAudioSource is this function: the keeper's three calls (-c, -a, -s NAME, each
+# with -t) keep one shape on both systems. Unset or Darwin (every other region test): no function.
+if [ "${AUDIO_OS:-}" = Linux ]; then
+  SwitchAudioSource() { "$PY" -m ears.pulse sas "$@"; }
+fi
+pulse_input_names() { "$PY" -m ears.pulse inputs; }   # one input name per line, sorted; a monitor is not an input
+# --- end linux audio
 # Who the device/capture mails go to. No name of ours
 # (a host once defaulted to an agent's name). EARS_NOTIFY SET wins, and set but EMPTY
 # means mail nobody: that is how a configured host opts out. UNSET: the operator's
@@ -145,7 +155,9 @@ watch_up() {  # keep input-watch running; call from the loop itself, never insid
   watching && return 0
   [ "$watch_fails" -ge 3 ] && return 1   # gave up: system_profiler from here on
   if [ -n "$watch_pid" ]; then note "input-watch $watch_pid died; restarting it"; fi
-  if [ ! -x "$WATCH_BIN" ] || [ "$WATCH_SRC" -nt "$WATCH_BIN" ]; then
+  if [ "${AUDIO_OS:-}" = Linux ]; then
+    :   # the pactl watcher, `$PY -m ears.pulse watch` (docs/linux.md): nothing to build
+  elif [ ! -x "$WATCH_BIN" ] || [ "$WATCH_SRC" -nt "$WATCH_BIN" ]; then
     if ! clt_here; then   # never the swiftc stub: it opens the install dialog. Once per keeper start
       watch_fails=3; watch_mode "polling system_profiler: no Command Line Tools"
       note "no Command Line Tools: polling system_profiler (install them for faster device changes)"; return 1
@@ -158,7 +170,9 @@ watch_up() {  # keep input-watch running; call from the loop itself, never insid
   fi
   rm -f "$WATCH_STATE"   # never $AUDIO_DEVICES: a dead writer's file is told apart by its pid
   mkdir -p "$(dirname "$AUDIO_DEVICES")"   # not ${AUDIO_DEVICES%/*}: a slash-free path would mkdir the file's own name
-  "$WATCH_BIN" "$WATCH_STATE" --json "$AUDIO_DEVICES" >/dev/null 2>&1 &
+  if [ "${AUDIO_OS:-}" = Linux ]; then "$PY" -m ears.pulse watch "$WATCH_STATE" --json "$AUDIO_DEVICES" >/dev/null 2>&1 &
+  else "$WATCH_BIN" "$WATCH_STATE" --json "$AUDIO_DEVICES" >/dev/null 2>&1 &
+  fi
   watch_pid=$!; echo "$watch_pid" >"$WATCH_PIDF"
   for _ in $(seq 20); do [ -s "$WATCH_STATE" ] && break; sleep 0.1; done
   if watching; then watch_mode "input-watch, pid $watch_pid"; note "input-watch: up, pid $watch_pid"; return 0; fi
@@ -168,6 +182,7 @@ watch_up() {  # keep input-watch running; call from the loop itself, never insid
 watch_down() { [ -n "$watch_pid" ] && kill "$watch_pid" 2>/dev/null; rm -f "$WATCH_PIDF" "$WATCH_MODE"; }
 inputs() {  # one input device name per line, sorted
   if watching; then tail -n +2 "$WATCH_STATE"; return; fi
+  if [ "${AUDIO_OS:-}" = Linux ]; then pulse_input_names; return; fi
   system_profiler SPAudioDataType | awk '
     /^        [^ ].*:$/ { name = substr($0, 9, length($0) - 9); next }
     /Input Channels/ && name != "" { print name; name = "" }' | sort -u
@@ -895,6 +910,8 @@ lid_look() {  # sets lid_now to closed, open or unknown; probes at most every LI
   local now s; now="$(deaf_now)"
   [ "${1:-}" != fresh ] && [ -n "$lid_now" ] && [ "$now" -lt "$lid_next" ] && return 0
   if [ -n "${EARS_LID_PROBE:-}" ]; then s="$("$EARS_LID_PROBE" 2>/dev/null)"; s="${s%%$'\n'*}"
+  elif [ "${AUDIO_OS:-}" = Linux ]; then   # ACPI's lid; none (WSL, a desktop): unknown, as open
+    s="$(cat /proc/acpi/button/lid/*/state 2>/dev/null | awk '{ print $2; exit }')"
   else s="$(ioreg -r -k AppleClamshellState -d 1 2>/dev/null \
     | awk '/"AppleClamshellState"/ { st = ($0 ~ /= *Yes/) ? "closed" : "open" } END { print st }')"; fi
   s="${s//[[:space:]]/}"

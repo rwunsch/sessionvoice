@@ -1,4 +1,4 @@
-"""The system python BELOW the package's 3.10 floor, for the tests that run a script on it
+"""The system python BELOW the package's 3.11 floor, for the tests that run a script on it
 (EARS-402): Apple's /usr/bin/python3, 3.9.6 on a clean Mac.
 
 `below_floor()` gives (path, "3.9.6") when this host has one, else (None, why). A test with
@@ -14,14 +14,14 @@ import subprocess
 from pathlib import Path
 
 SYSTEM_PYTHON = Path("/usr/bin/python3")
-FLOOR = (3, 10)
+FLOOR = (3, 11)
 
 
 @functools.lru_cache(maxsize=None)
 def below_floor() -> tuple:
     py = SYSTEM_PYTHON
     if not py.exists():
-        return None, f"no {py} on this host: no system python below the 3.10 floor to run against"
+        return None, f"no {py} on this host: no system python below the 3.11 floor to run against"
     if platform.system() == "Darwin":
         xs = shutil.which("xcode-select", path="/usr/bin")
         if not xs or subprocess.run([xs, "-p"], capture_output=True, timeout=30).returncode != 0:
@@ -36,5 +36,5 @@ def below_floor() -> tuple:
         return None, f"{py} exited {out.returncode}: no system python to run against"
     version = out.stdout.strip()
     if tuple(int(x) for x in version.split(".")[:2]) >= FLOOR:
-        return None, f"{py} is {version}, not below the 3.10 floor: nothing below it to run against"
+        return None, f"{py} is {version}, not below the 3.11 floor: nothing below it to run against"
     return str(py), version

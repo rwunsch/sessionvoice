@@ -39,6 +39,9 @@ of notifications (AirPods leaving changes the list and both defaults within
 milliseconds) becomes one read, 100 ms after the last of it. It never spawns a
 process.
 
+On Linux the writer is `python -m ears.pulse watch` (same arguments, modes and rules), which
+reads `pactl` and listens with `pactl subscribe` ([linux.md](linux.md)).
+
 ## Fields
 
 One UTF-8 JSON object, sorted keys, ending in a newline.

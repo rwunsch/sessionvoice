@@ -5,7 +5,7 @@ each one, whether you need it, how it gets onto your Mac, and how you upgrade
 it. The README's [requirements](../README.md#requirements) link here.
 The full resolved set, every package at the version this repo is tested with, is in [`uv.lock`][uv-lock].
 
-- **Required:** Python 3.10 to 3.14, uv, the Python packages the installer
+- **Required:** Python 3.11 to 3.14, uv, the Python packages the installer
   brings, and the ears' voice-activity model, which `ears install` fetches
   (`ears services install` fetches it too when it is missing).
 - **Optional:** the speech server and its weights, sessionmail's `message`,
@@ -34,7 +34,7 @@ the speech server. The engine alone (`ears file`, and `ears listen` with the
 
 | Dependency | What needs it | How you get it | How you upgrade it |
 |---|---|---|---|
-| Python 3.10 to 3.14 | Every command: `ears`, `ears-serve`, `mouth`, `talk`, `sessionvoice-web`. The launch agents run on the same Python, and the keeper's JSON reads run its `python3`: install puts that Python's own folder first on the agents' `PATH`. | uv fetches one when it installs sessionvoice. | It stays with the install: `uv tool upgrade` keeps it. |
+| Python 3.11 to 3.14 | Every command: `ears`, `ears-serve`, `mouth`, `talk`, `sessionvoice-web`. The launch agents run on the same Python, and the keeper's JSON reads run its `python3`: install puts that Python's own folder first on the agents' `PATH`. | uv fetches one when it installs sessionvoice. | It stays with the install: `uv tool upgrade` keeps it. |
 | [uv](https://docs.astral.sh/uv/) | Installing sessionvoice; `ears services install`, which builds the speech server's venv with it, and the speaker side-car's with `--only speakers`; `make test`, which runs `uv run --locked`. | The uv installer. | `uv self update`. |
 | The Python packages | Every command. | The installer brings them from PyPI (below). | With sessionvoice: `uv tool upgrade`. |
 | The voice-activity model (Silero VAD) | The ears telling speech from silence: the keeper, every call ear, `ears listen` and `ears file`. | `ears install`, 2.3 MB to `~/.cache/ears/silero_vad.onnx`, pinned to one upstream release and checked against its SHA-256 ([models](models.md#silero-vad)). `ears services install` fetches the same file in the same way when it is missing and VoiceMode's copy is not there to link. | `ears install` leaves a model already on disk alone (your own `EARS_SILERO_ONNX`, or VoiceMode's copy) and only says whether it matches the pin. To replace it, remove the file and run `ears install`. |
@@ -60,7 +60,7 @@ The Python packages, from `pyproject.toml`:
   **`nemotron`**: mlx-audio 0.5.6 or later. **`all`**: every one of these.
 - An import that needs an extra you did not install fails naming it, as
   `pip install 'sessionvoice[EXTRA]'`.
-- The lock holds a macOS arm64 wheel for every Python from 3.10 to 3.14.
+- The lock holds a macOS arm64 wheel for every Python from 3.11 to 3.14.
 
 ## Optional
 

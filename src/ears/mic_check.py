@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Optional
 
-from ears import heard
+from ears import heard, pulse
 from ears.home import item_source, state_dir
 
 # --- the bound ---------------------------------------------------------------------
@@ -241,11 +241,13 @@ def inputs(*, path: Optional[Path] = None, alive: Callable[[int], bool] = _alive
     """The Mac's audio input names: ``[]`` is none, None is unknown.
 
     The audio devices file's ``inputs`` while it is fresh, else the keeper's own
-    fallback, ``system_profiler SPAudioDataType`` (``timeout`` seconds, then unknown).
-    Neither needs a microphone grant, and neither opens a device."""
+    fallback, ``system_profiler SPAudioDataType`` (``timeout`` seconds, then unknown); on
+    Linux, ``pactl`` (:mod:`ears.pulse`). None needs a microphone grant or opens a device."""
     got = fresh_inputs(path if path is not None else devices_file(), alive=alive)
     if got is not None:
         return got
+    if pulse.audio_os() == "Linux":
+        return pulse.names("input")
     text = profiler(timeout)
     return None if text is None else parse_profiler(text)
 
