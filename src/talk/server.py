@@ -1054,7 +1054,15 @@ def peer_uid(conn):
     return None
 
 
-class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+class _NoUnixStreamServer:
+    """Stands in where socketserver has no UnixStreamServer (Windows): refuses at use."""
+
+    def __init__(self, *args, **kwargs):
+        raise UnixSocketError("talk over a unix socket is not available on this platform")
+
+
+class UnixHTTPServer(socketserver.ThreadingMixIn,
+                     getattr(socketserver, "UnixStreamServer", _NoUnixStreamServer)):
     """talk over a unix socket: bound 0600 (umask 0o177), no TCP port anywhere."""
     daemon_threads = True
     talk_unix = True

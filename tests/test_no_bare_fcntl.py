@@ -11,7 +11,9 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent / "src"
-ALLOWED = ()
+# heard.py is copied standalone into guests and must stay stdlib-only: it imports
+# fcntl itself and carries the Windows lock inline (tests/test_heard_lock_windows.py).
+ALLOWED = ("ears/heard.py",)
 
 
 def _imports_fcntl(tree: ast.AST) -> bool:

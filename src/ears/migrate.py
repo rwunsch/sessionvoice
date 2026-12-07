@@ -42,13 +42,17 @@ import hashlib
 import json
 import os
 import re
-import resource
 import shutil
 import stat
 import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+
+try:
+    import resource
+except ImportError:  # Windows: no rlimits; _raise_nofile says it cannot raise one
+    resource = None
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -209,6 +213,8 @@ def _swap(a, b) -> None:
 
 def _raise_nofile(n: int) -> bool:
     """Raise this process's soft open-file limit to at least N; False when it cannot be."""
+    if resource is None:
+        return False
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     if soft == resource.RLIM_INFINITY or soft >= n:
         return True

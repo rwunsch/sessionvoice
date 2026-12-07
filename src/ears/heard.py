@@ -36,7 +36,6 @@ start fast and never fail on an import.
 from __future__ import annotations
 
 import errno
-from sessionplatform import locks as fcntl
 import glob
 import json
 import os
@@ -44,6 +43,40 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Optional
+
+try:
+    import fcntl
+except ImportError:  # Windows. This file is copied standalone into guests (VoiceMode's hook,
+    # sessionphone's sink), so it cannot import sessionplatform: it carries the same lock
+    # inline. sessionplatform.locks takes it the same way, one byte far beyond EOF, so
+    # the two exclude each other (tests/test_heard_lock_windows.py).
+    import ctypes as _ctypes
+    import msvcrt as _msvcrt
+    from ctypes import wintypes as _wt
+
+    class _Overlapped(_ctypes.Structure):
+        _fields_ = [("Internal", _ctypes.c_void_p), ("InternalHigh", _ctypes.c_void_p),
+                    ("Offset", _wt.DWORD), ("OffsetHigh", _wt.DWORD), ("hEvent", _wt.HANDLE)]
+
+    class _WinFlock:
+        LOCK_SH, LOCK_EX, LOCK_NB, LOCK_UN = 1, 2, 4, 8
+        _k32 = _ctypes.WinDLL("kernel32", use_last_error=True)
+
+        def flock(self, fd, op):
+            h = _wt.HANDLE(_msvcrt.get_osfhandle(fd))
+            ov = _Overlapped(0, 0, 0xFFFFFFFE, 0x7FFFFFFF, None)
+            if op & self.LOCK_UN:
+                if not self._k32.UnlockFileEx(h, 0, 1, 0, _ctypes.byref(ov)):
+                    raise _ctypes.WinError(_ctypes.get_last_error())
+                return
+            flags = (0x2 if op & self.LOCK_EX else 0) | (0x1 if op & self.LOCK_NB else 0)
+            if not self._k32.LockFileEx(h, flags, 0, 1, 0, _ctypes.byref(ov)):
+                err = _ctypes.get_last_error()
+                if err in (33, 997):      # ERROR_LOCK_VIOLATION, ERROR_IO_PENDING
+                    raise BlockingIOError(err, "the file is locked by another holder")
+                raise _ctypes.WinError(err)
+
+    fcntl = _WinFlock()
 
 SCHEMA = 1
 
