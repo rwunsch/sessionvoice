@@ -36,6 +36,7 @@ from typing import Callable, Iterable, Mapping, Optional
 
 from ears import heard, pulse
 from ears.home import item_source, state_dir
+from sessionplatform import procs
 
 # --- the bound ---------------------------------------------------------------------
 
@@ -177,7 +178,7 @@ def devices_file() -> Path:
 
 def _alive(pid: int) -> bool:
     try:
-        os.kill(pid, 0)
+        procs.probe(pid)
     except ProcessLookupError:
         return False
     except PermissionError:

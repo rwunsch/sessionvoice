@@ -244,6 +244,7 @@ from . import boxes, envnames, heard, heardbox, maildir, mic_check, speech   # s
 from . import service_files   # the kit's <name>.json per job: written once ours loads, kept on uninstall
 from .home import SETTINGS as _VOICE_SETTINGS   # <kit root>/voice/settings
 from .home import log_dir
+from sessionplatform import procs
 
 ROOT = Path(__file__).resolve().parents[2]          # the package checkout (src/ears/ -> root)
 AGENTS = Path.home() / "Library/LaunchAgents"
@@ -3709,7 +3710,7 @@ def keeper_mode_line(run: Path | None = None) -> str | None:
         pid, mode = (Path(run or keeper_run()) / "input-watch.mode").read_text().strip().split(" ", 1)
         if int(pid) <= 0:        # 0 or less would ask a process group, not the keeper
             return None
-        os.kill(int(pid), 0)
+        procs.probe(int(pid))
     except PermissionError:
         pass                     # alive, another user's: still the keeper that wrote it
     except (OSError, ValueError):

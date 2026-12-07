@@ -36,6 +36,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Callable, Optional
+from sessionplatform import procs
 
 PACTL_TIMEOUT_S = 5.0
 COALESCE_S = 0.1     # one burst of pactl events becomes one read, 100 ms after the last of it
@@ -291,7 +292,7 @@ def _encode(obj) -> bytes:
 
 def _alive(pid: int) -> bool:
     try:
-        os.kill(pid, 0)
+        procs.probe(pid)
     except PermissionError:
         return True
     except OSError:

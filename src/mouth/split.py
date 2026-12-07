@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import contextlib
 from sessionplatform import locks as fcntl
+from sessionplatform import procs
 import hashlib
 import json
 import os
@@ -182,7 +183,7 @@ def pid_alive(pid) -> bool:
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return False
     try:
-        os.kill(pid, 0)
+        procs.probe(pid)
     except ProcessLookupError:
         return False
     except PermissionError:
