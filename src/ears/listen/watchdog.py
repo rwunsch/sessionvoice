@@ -41,7 +41,7 @@ so a laptop that sleeps does not trip it.
 from __future__ import annotations
 
 import errno
-import fcntl
+from sessionplatform import locks as fcntl
 import faulthandler
 import os
 import signal

@@ -36,7 +36,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import errno
-import fcntl
+from sessionplatform import locks as fcntl
 import fnmatch
 import hashlib
 import json

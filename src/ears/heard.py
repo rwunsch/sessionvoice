@@ -36,7 +36,7 @@ start fast and never fail on an import.
 from __future__ import annotations
 
 import errno
-import fcntl
+from sessionplatform import locks as fcntl
 import glob
 import json
 import os

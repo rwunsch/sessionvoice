@@ -38,7 +38,7 @@ for). A stop never touches an utterance requested after it.
 
 from __future__ import annotations
 
-import fcntl
+from sessionplatform import locks as fcntl
 import functools
 import json
 import os

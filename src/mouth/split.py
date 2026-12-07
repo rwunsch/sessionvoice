@@ -53,7 +53,7 @@ when made, or ``detail`` when it was not.
 from __future__ import annotations
 
 import contextlib
-import fcntl
+from sessionplatform import locks as fcntl
 import hashlib
 import json
 import os

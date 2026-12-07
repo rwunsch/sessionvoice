@@ -21,7 +21,7 @@ classifiers = [
 # sounddevice: the mouth's player opens the output device, src/mouth/output.py _sd; base, so a
 # bare wheel can PLAY what it speaks. Its macOS wheel bundles PortAudio.
 # Everything an extra brings is imported through ears.extras.need, which names the extra.
-dependencies = ["numpy", "pyyaml", "httpx", "sounddevice"]
+dependencies = ["numpy", "pyyaml", "httpx", "sounddevice", "sessionplatform>=0.1.0"]
 
 [project.urls]
 Homepage = "https://github.com/sessionkit/sessionvoice"
@@ -108,3 +108,7 @@ pythonpath = ["."]
 # left alone: pip already filters by wheel, only uv's lock was wrong.
 # tests/test_lock_wheels.py checks the lock the same way, without network.
 required-environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
+
+[tool.uv.sources]
+# The sibling checkout, editable, until sessionplatform is published.
+sessionplatform = { path = "../sessionplatform", editable = true }

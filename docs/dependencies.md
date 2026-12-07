@@ -53,6 +53,9 @@ The Python packages, from `pyproject.toml`:
 - **Always:** numpy, pyyaml (a voice file's front matter), httpx (the
   mouth's speech backends) and sounddevice (the mouth's player; its macOS
   wheel brings PortAudio). A bare install can run `mouth say`.
+- **Always, until it is on PyPI from the sibling checkout:** sessionplatform
+  0.1.0 or later, the family's platform layer (file locks), standard library
+  only.
 - **`capture`**, the mic and call ears: scipy, onnxruntime and
   webrtcvad-wheels, with httpx and sounddevice. The kit installs
   sessionvoice with this extra.

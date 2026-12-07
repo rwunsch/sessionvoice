@@ -126,7 +126,7 @@ sends notices and a player's idle exit. Nothing exits over it.
 
 from __future__ import annotations
 
-import fcntl
+from sessionplatform import locks as fcntl
 import hashlib
 import json
 import math

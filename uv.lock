@@ -946,6 +946,19 @@ wheels = [
 ]
 
 [[package]]
+name = "sessionplatform"
+version = "0.1.0"
+source = { editable = "../sessionplatform" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+
+[[package]]
 name = "sessionvoice"
 version = "0.4.0"
 source = { editable = "." }
@@ -954,6 +967,7 @@ dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pyyaml" },
+    { name = "sessionplatform" },
     { name = "sounddevice" },
 ]
 
@@ -1018,6 +1032,7 @@ requires-dist = [
     { name = "pyyaml" },
     { name = "scipy", marker = "extra == 'all'" },
     { name = "scipy", marker = "extra == 'capture'" },
+    { name = "sessionplatform", editable = "../sessionplatform" },
     { name = "sounddevice" },
     { name = "sounddevice", marker = "extra == 'all'" },
     { name = "sounddevice", marker = "extra == 'capture'" },

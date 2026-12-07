@@ -47,7 +47,8 @@ The --hint is one of the seat's names too, added literally after the others: a
 transcript primed to say "David" must call dave. A seat re-added picks up the hint
 it already has; --hint '' drops the hint, never a name it added.
 """
-import argparse, contextlib, fcntl, fnmatch, json, os, re, socket, sys, tempfile
+import argparse, contextlib, fnmatch, json, os, re, socket, sys, tempfile
+from sessionplatform import locks as fcntl
 from pathlib import Path
 
 from .home import SETTINGS, refuse_stranded
