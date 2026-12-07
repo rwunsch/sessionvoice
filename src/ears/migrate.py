@@ -239,7 +239,7 @@ class Host:
     asks the machine. The defaults are the real ones; the tests give fakes."""
     home: Path
     environ: dict
-    uid: int = field(default_factory=os.getuid)
+    uid: int = field(default_factory=getattr(os, "getuid", lambda: 0))  # only for launchctl (macOS)
     launchctl: Callable = _launchctl
     processes: Callable = _processes
     dev: Callable = lambda p: os.stat(p).st_dev
