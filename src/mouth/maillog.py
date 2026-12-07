@@ -39,6 +39,8 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Optional
 
+from sessionplatform import maildir as _md
+
 from ears import envnames
 from ears.maildir import private as _private_maildir
 
@@ -102,7 +104,7 @@ def write(box: str | Path, kind: str, rec: dict, *, in_reply_to: Optional[str] =
     name = f"{time.time_ns()}.P{os.getpid()}.{host}"
     tmp = box / "tmp" / name
     tmp.write_bytes(bytes(m))
-    tmp.rename(box / "cur" / f"{name}:2,S")
+    tmp.rename(box / "cur" / _md.with_info(name, "S"))
     return mid
 
 

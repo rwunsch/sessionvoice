@@ -39,6 +39,7 @@ for). A stop never touches an utterance requested after it.
 from __future__ import annotations
 
 from sessionplatform import locks as fcntl
+from sessionplatform import maildir as _md
 import functools
 import json
 import os
@@ -1106,7 +1107,7 @@ def recover(d: Path, q: "_box.Queue") -> int:
     except OSError:
         names = []
     for name in names:
-        if not name.endswith(":2,"):
+        if _md.split_info(name)[1] != "2,":      # taken, never filed: info with no flags
             continue
         path = q.bx / "cur" / name
         try:

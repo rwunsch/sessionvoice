@@ -72,6 +72,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, NamedTuple, Optional
 
+from sessionplatform import maildir as _md
+
 from ears import boxes, envnames, message_bin, operator_config
 from ears.maildir import private as _private_maildir
 
@@ -150,12 +152,12 @@ def _host() -> str:
 
 
 def _base(name: str) -> str:
-    return name.split(":2,")[0]
+    return _md.split_info(name)[0]
 
 
 def file_to(path: Path, flags: str) -> Optional[Path]:
     """Move a mail from new/ (or a taken one in cur/) to cur/NAME:2,FLAGS. None if it is gone."""
-    dest = path.parent.parent / "cur" / f"{_base(path.name)}:2,{''.join(sorted(flags))}"
+    dest = path.parent.parent / "cur" / _md.with_info(_base(path.name), flags)
     try:
         path.rename(dest)
     except FileNotFoundError:
@@ -1455,7 +1457,7 @@ class Queue:
 
     def take(self, x: dict) -> Optional[Path]:
         """Claim X to play: new/ -> cur/NAME:2, (no flag yet); what it replaced -> T."""
-        dest = self.bx / "cur" / f"{_base(x['_name'])}:2,"
+        dest = self.bx / "cur" / _md.with_info(_base(x['_name']), "")
         try:
             x["_path"].rename(dest)
         except FileNotFoundError:
