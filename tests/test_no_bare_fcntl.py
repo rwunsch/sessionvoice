@@ -16,8 +16,26 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 ALLOWED = ("ears/heard.py",)
 
 
-def _imports_fcntl(tree: ast.AST) -> bool:
+def _fallbacks(tree: ast.AST) -> set[int]:
+    """ids of `import fcntl` nodes that are only a fallback: in the `except ImportError`
+    of a try whose body imports sessionplatform (a module run with -S, POSIX only)."""
+    ok: set[int] = set()
     for node in ast.walk(tree):
+        if not isinstance(node, ast.Try):
+            continue
+        tries_platform = any(isinstance(n, ast.ImportFrom) and n.module == "sessionplatform"
+                             for n in node.body)
+        for h in node.handlers:
+            if tries_platform and isinstance(h.type, ast.Name) and h.type.id == "ImportError":
+                ok |= {id(n) for n in ast.walk(h)}
+    return ok
+
+
+def _imports_fcntl(tree: ast.AST) -> bool:
+    fallback = _fallbacks(tree)
+    for node in ast.walk(tree):
+        if id(node) in fallback:
+            continue
         if isinstance(node, ast.Import) and any(a.name == "fcntl" for a in node.names):
             return True
         if isinstance(node, ast.ImportFrom) and node.module == "fcntl":

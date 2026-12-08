@@ -72,7 +72,20 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, NamedTuple, Optional
 
-from sessionplatform import maildir as _md
+try:
+    from sessionplatform import maildir as _md
+except ImportError:  # run with -S (bin/mouth-timeline, no site-packages): POSIX, where the
+    import re as _re  # info separator is ':'; the two calls box makes, as sessionplatform does them
+
+    class _md:  # noqa: N801 - stands in for the module
+        @staticmethod
+        def split_info(name: str) -> tuple:
+            m = _re.search(r"[:!](2,[A-Za-z]*)$", name)
+            return (name, None) if m is None else (name[: m.start()], m.group(1))
+
+        @staticmethod
+        def with_info(base: str, flags: str) -> str:
+            return f"{base}:2,{''.join(sorted(flags))}"
 
 from ears import boxes, envnames, message_bin, operator_config
 from ears.maildir import private as _private_maildir

@@ -38,7 +38,10 @@ It replaces nothing yet; converse still speaks.
 
 from __future__ import annotations
 
-from sessionplatform import locks as fcntl
+try:
+    from sessionplatform import locks as fcntl
+except ImportError:  # run with -S (bin/mouth-timeline, no site-packages): POSIX, where
+    import fcntl     # sessionplatform.locks IS fcntl's flock
 import json
 import math
 import os
