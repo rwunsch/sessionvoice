@@ -10,8 +10,8 @@ working directory and log paths. KeepAlive true is Restart=always, KeepAlive {Su
 false} is Restart=on-failure (a STOP file's exit 0 stays down), ThrottleInterval is RestartSec,
 RunAtLoad is WantedBy=default.target. The unit is ~/.config/systemd/user/<label>.service
 (SystemdUser.install writes it and reloads), started with `systemctl --user enable --now`.
-AbandonProcessGroup (the keeper's) has no JobSpec field: under systemd's default KillMode a
-keeper restart stops the running captures with it, where launchd's keeper adopts them.
+AbandonProcessGroup (the keeper's) is KillMode=process (JobSpec.abandon_group): a keeper
+restart leaves its running captures alone, as launchd's keeper does.
 
 Not here, by design:
 - the jobs whose program runs on macOS only (MAC_ONLY): Apple speech (stt), mlx-audio (speech)
@@ -102,6 +102,7 @@ def job_spec(name: str, d: dict) -> JobSpec:
         stderr=d.get("StandardErrorPath"),
         description=f"sessionvoice {name} ({d['Label']})",
         run_at_load=bool(d.get("RunAtLoad", False)),
+        abandon_group=bool(d.get("AbandonProcessGroup", False)),
     )
 
 

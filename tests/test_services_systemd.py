@@ -87,6 +87,15 @@ def test_keeper_maps_every_plist_field(sd):
     assert s.stdout == s.stderr == d["StandardOutPath"] == str(services.LOGS / "ears-keeper.log")
 
 
+def test_keeper_keeps_its_captures_across_a_restart(sd):
+    """launchd's AbandonProcessGroup is systemd's KillMode=process: a keeper restart
+    leaves the captures it started running, as the keeper on a Mac does."""
+    d = services.spec("keeper", notify="ops@example.invalid")
+    assert d.get("AbandonProcessGroup") is True
+    assert linux.job_spec("keeper", d).abandon_group is True
+    assert linux.job_spec("mail", services.spec("mail", notify="ops@example.invalid")).abandon_group is False
+
+
 def test_mail_maps_its_arguments_and_log(sd):
     d = services.spec("mail")
     s = linux.job_spec("mail", d)

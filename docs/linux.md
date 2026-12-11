@@ -60,8 +60,8 @@ reads `systemctl --user show`; a job that does not start names its
   (`EARS_STT_URL` still wins). The mouth's Kokoro is still yours to name (below).
 - A unit at our label without `SESSIONKIT_INSTALLED_BY` in its environment is hand-made: left
   as it is, and ours is skipped, as a hand-made plist is on a Mac.
-- The keeper's restart stops its captures with it: systemd's default kill mode stops the whole
-  unit, where launchd's keeper adopts the running captures.
+- The keeper's unit has  (launchd's AbandonProcessGroup): a restart stops the
+  keeper only and leaves its running captures alone, as on a Mac.
 - `SESSIONPLATFORM_SERVICE_MANAGER` (`launchd` or `systemd`) and `SESSIONPLATFORM_SYSTEMCTL`
   choose the manager and the program (sessionplatform's own variables).
 
