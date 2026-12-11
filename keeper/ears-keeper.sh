@@ -435,8 +435,11 @@ calls_published() {  # call-ears' probe, "call:N[,call:M]" from $CALL_EARS_DIR/l
   local f m
   f="${CALL_EARS_DIR:-$("$PY" -m ears.home state-dir call-ears)}" && [ -n "$f" ] || return 0
   f="$f/live"
-  # macOS stat by path: Homebrew's GNU stat can come first on PATH, and reads -f as --file-system
-  m="$(/usr/bin/stat -f %m "$f" 2>/dev/null || stat -c %Y "$f" 2>/dev/null)" || return 0
+  # macOS stat by path: Homebrew's GNU stat can come first on PATH, and reads -f as --file-system.
+  # On Linux /usr/bin/stat IS GNU stat: its -f succeeds with a file-system report, not a number.
+  if [ "$(uname -s)" = Darwin ]; then m="$(/usr/bin/stat -f %m "$f" 2>/dev/null)" || return 0
+  else m="$(stat -c %Y "$f" 2>/dev/null)" || return 0; fi
+  case "$m" in ''|*[!0-9]*) return 0 ;; esac
   [ $(( $(date +%s) - m )) -le "${EARS_CALLS_LIVE_AGE:-5}" ] || return 0
   tr -d ' \n' <"$f"
 }
@@ -767,9 +770,9 @@ if len(sys.argv)>4:
 }
 heard_start() {  # at keeper start: mark the end of today's log, so lines from before us are not news
   heard_file="$HEARD_DIR/heard_$(date +%Y-%m-%d).jsonl"
-  heard_off="$(wc -c <"$heard_file" 2>/dev/null | tr -d ' ')"; heard_off="${heard_off:-0}"
+  heard_off="$({ wc -c <"$heard_file"; } 2>/dev/null | tr -d ' ')"; heard_off="${heard_off:-0}"
   spk_file="$HEARD_DIR/speakers_$(date +%Y-%m-%d).jsonl"
-  spk_off="$(wc -c <"$spk_file" 2>/dev/null | tr -d ' ')"; spk_off="${spk_off:-0}"
+  spk_off="$({ wc -c <"$spk_file"; } 2>/dev/null | tr -d ' ')"; spk_off="${spk_off:-0}"
 }
 heard_watch() {  # read the lines the captures wrote since the last look; call it every loop
   local f s size ssize day out kind a b c d e g
