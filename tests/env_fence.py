@@ -168,6 +168,15 @@ FENCE: dict = {
     "SESSIONMAIL_SENDMAIL": f"{MAIL_FENCE_ROOT}/bin/sendmail",
     "SESSIONMAIL_VMAILBOX_GEN": f"{MAIL_FENCE_ROOT}/bin/vmailbox-gen",
     "MAILDIR": None,
+    # ...nor reach the runner's systemd --user (the Linux path of `ears services`,
+    # src/ears/services_systemd.py): sessionplatform runs the program these name, and a path
+    # that never exists answers "systemd is not here" instead of enabling a real unit. The
+    # runner's choice of manager is popped too: a host's own decides (launchd on macOS,
+    # systemd on Linux). tests/test_services_systemd.py points them at a fake.
+    "SESSIONPLATFORM_SYSTEMCTL": "/nonexistent/sessionvoice-test/systemctl",
+    "SESSIONKIT_SYSTEMCTL": "/nonexistent/sessionvoice-test/systemctl",
+    "SESSIONPLATFORM_SERVICE_MANAGER": None,
+    "SESSIONKIT_SERVICE_MANAGER": None,
 }
 
 #: The mail fence's entries in :data:`FENCE` (EARS-506): tests/mail_fence.py holds every
