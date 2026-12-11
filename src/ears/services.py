@@ -1892,6 +1892,26 @@ def set_listen(dry_run: bool = False) -> str:
     return f"listen {'would be ' if dry_run else ''}{LISTEN_ON}"
 
 
+#: The jobs that send mail. The mail drop routes by the live sessions it finds in
+#: ``$CLAUDE_CONFIG_DIR/sessions``, so a job that sends must look in the profile the
+#: seats run under (V121, found live on Linux).
+PROFILE_SENDERS = ("keeper", "mail", "mouth")
+
+
+def claude_profile(environ=None) -> str | None:
+    """The CLAUDE_CONFIG_DIR install runs under, when it names a profile other than
+    the default ``~/.claude``: an absolute path, normalised. None for the default,
+    for unset, empty or relative values: a unit installed from the default profile
+    stays as it was."""
+    raw = (os.environ if environ is None else environ).get("CLAUDE_CONFIG_DIR", "")
+    if not raw or not os.path.isabs(os.path.expanduser(raw)):
+        return None
+    path = os.path.normpath(os.path.expanduser(raw))
+    if path == os.path.normpath(str(Path.home() / ".claude")):
+        return None
+    return path
+
+
 def spec(name: str, notify: str | None = None, talk_env: dict | None = None) -> dict:
     """The launch agent for one service, as a plist dict. ``notify``: the keeper's EARS_NOTIFY,
     the address its notices go to (unset: log only, ears-keeper.sh's NOTIFY). ``talk_env``: the
@@ -1903,6 +1923,8 @@ def spec(name: str, notify: str | None = None, talk_env: dict | None = None) -> 
     env = {"PATH": _service_path(),
            "EARS_PY": py,   # no STT here: it is ears.json's (seed_stt), so a change needs no reinstall
            MARKER[0]: MARKER[1]}   # how install knows this plist is its own (_ours)
+    if name in PROFILE_SENDERS and (profile := claude_profile()):
+        env["CLAUDE_CONFIG_DIR"] = profile
     if name == "keeper":
         # the seat the ears write and mail as (the keeper's `message send` reads it);
         # what the hand template's keeper (launchd/dev.sessionkit.voice.ears-keeper) carries
