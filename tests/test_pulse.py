@@ -155,6 +155,21 @@ def test_mouth_coreaudio_off_both_is_unknown(monkeypatch):
     assert coreaudio.default_output_name() is None and coreaudio.output_volume() is None
 
 
+def test_mouth_coreaudio_override_wins_on_a_mac(monkeypatch):
+    """On a Mac, EARS_AUDIO_OS=Plan9 must keep CoreAudio unasked too, not only off darwin.
+
+    The Mac found this (CHECK 3, cause D): the switch chose the path for pactl only, so
+    CoreAudio was still loaded there and answered with the Mac's real speakers."""
+    from mouth import coreaudio
+    monkeypatch.setenv("EARS_AUDIO_OS", "Plan9")
+    monkeypatch.setattr(coreaudio.sys, "platform", "darwin")
+    monkeypatch.setattr(coreaudio, "_libs", None)
+    loaded = []
+    monkeypatch.setattr(coreaudio.ctypes, "CDLL", lambda *a, **k: loaded.append(a) or (_ for _ in ()).throw(OSError("no")))
+    assert coreaudio.default_output_name() is None and coreaudio.output_volume() is None
+    assert loaded == []
+
+
 # --- mic_check on Linux: the devices file, else pactl, never system_profiler -------------------
 
 def test_mic_check_falls_back_to_pactl_on_linux(tmp_path, monkeypatch):

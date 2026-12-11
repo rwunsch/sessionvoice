@@ -54,9 +54,10 @@ _libs: Optional[tuple] = None
 
 
 def _load():
-    """(CoreAudio, AudioToolbox or None, CoreFoundation), loaded once; None off darwin."""
+    """(CoreAudio, AudioToolbox or None, CoreFoundation), loaded once; None off darwin,
+    and None on darwin too when ``EARS_AUDIO_OS`` names another audio path."""
     global _libs
-    if sys.platform != "darwin":
+    if sys.platform != "darwin" or _audio_os() != "Darwin":
         return None
     if _libs is None:
         ca = ctypes.CDLL(_FRAMEWORKS.format("CoreAudio"))
@@ -129,6 +130,15 @@ def _name(dev: Optional[int]) -> Optional[str]:
         return buf.value.decode("utf-8") or None
     finally:
         cf.CFRelease(ref)                            # a copied CFString: ours to release
+
+
+def _audio_os() -> str:
+    """The audio path's OS name (:func:`ears.pulse.audio_os`); this platform's without ears."""
+    try:
+        from ears import pulse
+    except Exception:
+        return {"darwin": "Darwin", "linux": "Linux"}.get(sys.platform, sys.platform)
+    return pulse.audio_os()
 
 
 def _pulse():
