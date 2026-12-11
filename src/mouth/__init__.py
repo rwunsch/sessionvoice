@@ -341,7 +341,11 @@ def say(text: str, *, voice: Optional[str] = None, speed: Optional[float] = None
         "pan": pan_value(pan),
         "requested_t": now,
         "requested_ts": datetime.fromtimestamp(now).astimezone().isoformat(timespec="milliseconds"),
-        "agent": None if alert else heard.caller_agent(),
+        # the caller's name, else its session's, from the cascade's one run (Talk
+        # shows who spoke, not "mouth"); a resume or replay carries its line's
+        # own, in ``extra``
+        "agent": None if alert else (heard.caller_agent()
+                                     or cascaded.get(_voices.SESSION_NAME, (None,))[0]),
         "session": sid,
         # who ran it, as `message send` would name them (mouth.sender); the drop's
         # From. A resume or a say-again replay carries its line's own, as an extra.

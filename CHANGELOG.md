@@ -10,6 +10,17 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+### Changed: a line is named after its session, not `mouth`
+
+- `mouth say` names a line after the caller's session when neither
+  `VOICEMODE_AGENT` nor `CLAUDE_CODE_AGENT` is set. The name comes from the
+  `session settings --json` run it already makes for the line's settings
+  (sessiontools after 0.4.0 writes `name` there; it follows `/rename`), so
+  `session` still runs once per line. Talk then shows who spoke, and
+  `reply:NAME` and `cut:NAME` can wake that session. A name you set still
+  wins. With no session id, no `session`, or an older sessiontools, the line
+  is `mouth`, as before.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added: Talk has its own icon

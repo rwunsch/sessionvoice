@@ -76,6 +76,17 @@ line names. A sound from `mouth play` plays on its own lane beside them
   - `VOICEMODE_AGENT` picks a voice, never the From. The agent name still
     rides in `X-Mouth-Agent`, and an agentless line carries `mouth` there,
     as it read before.
+  - **A line's name** (`X-Mouth-Agent`, the name Talk shows) is
+    `VOICEMODE_AGENT`, else `CLAUDE_CODE_AGENT`. With neither set, `mouth
+    say` takes the caller's session name from the `session settings
+    --json` run it already makes (sessiontools after 0.4.0 writes `name`
+    there; it follows `/rename`), so every session's lines carry its own name
+    without a setting or a second `session` run. With no session id, no
+    `session` (or `MOUTH_SESSION_BIN` set to ""), an older sessiontools, or
+    one that fails, the line is `mouth`. A resumed rest and a replay keep the line's own name.
+    The name is also who `reply:NAME` and `cut:NAME` wake, and the box a
+    notice falls back to when the session has no box of its own
+    (`recipient` in `src/mouth/notice.py`).
   - An `amend`, a cut line's resumed rest and a `mouth again` replay keep
     the line's own From.
 - **What a line may make the mouth do** depends on where it came from, not

@@ -122,6 +122,13 @@ HOST_LAYERS = ("host", "template")
 #: up by name, so none of them sees this entry.
 HOST_LOCKS = "_locked"
 
+#: ``cascade()``'s entry for the session's name, as sessiontools lists it (a
+#: ``/rename``, else the agent): ``(name, "session")``. It rides in the same
+#: ``session settings --json`` run (sessiontools after 0.4.0 writes it), so a
+#: line is named after its session without a second ``session`` run. Like
+#: ``HOST_LOCKS``, no setting can take the name.
+SESSION_NAME = "_session_name"
+
 
 def cascade(sid: Optional[str], keys) -> dict:
     """``{key: (value, layer)}`` for each of ``keys`` that the session, seat or
@@ -131,7 +138,8 @@ def cascade(sid: Optional[str], keys) -> dict:
     is no session id, or ``session settings`` can't be run or read. The values
     are as the cascade merged them, unchecked: each reader checks its own.
     When the host (or template) layer locks any of ``keys``, they ride under
-    ``HOST_LOCKS`` as ``(keys, "host")``.
+    ``HOST_LOCKS`` as ``(keys, "host")``; the session's name, when
+    sessiontools gives one, under ``SESSION_NAME``.
     Never raises. (It generalises ``cascade_voice``.)
     """
     if not sid:
@@ -157,6 +165,9 @@ def cascade(sid: Optional[str], keys) -> dict:
                 layer = layers.get(origins.get(k))
                 if layer in CASCADE:
                     out[k] = (values[k], layer)
+        name = json.loads(r.stdout).get("name")
+        if isinstance(name, str) and name.strip():
+            out[SESSION_NAME] = (name.strip(), "session")
         pinned = tuple(k for k in keys if layers.get(locked.get(k)) in HOST_LAYERS)
         if pinned:
             out[HOST_LOCKS] = (pinned, "host")
