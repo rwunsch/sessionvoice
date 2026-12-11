@@ -208,8 +208,37 @@ def resolve_input_device(device: Optional[int | str] = None) -> tuple[Optional[i
         return matches[0]
     names = ", ".join(repr(n) for _, n in (matches or inputs))
     if not matches:
+        via_pulse = _pulse_source(want, inputs)
+        if via_pulse is not None:
+            return via_pulse
         raise SourceError(f"no input device matches {device!r}; inputs are: {names}")
     raise SourceError(f"{device!r} matches more than one input device: {names}")
+
+
+def _pulse_source(want: str, inputs: list) -> Optional[tuple[int, str]]:
+    """On Linux, a PulseAudio source WANT names (its description or its name, exact,
+    else one substring; never a monitor), opened through PortAudio's ``pulse``
+    device with PULSE_SOURCE set (libpulse reads it when the stream opens).
+    ``(pulse's index, the source's description)``, or None."""
+    pulse_index = next((i for i, n in inputs if n == "pulse"), None)
+    if pulse_index is None:
+        return None
+    try:
+        from ears import pulse
+
+        if pulse.audio_os() != "Linux":
+            return None
+        raws = [r for r in (pulse.list_raw("sources") or []) if not pulse.is_monitor(r)]
+    except Exception:  # no pactl, no server: PortAudio's own answer stands
+        return None
+    found = [(str(r.get("name")), pulse.device(r)["name"]) for r in raws]
+    exact = [f for f in found if want in (f[0].lower(), f[1].lower())]
+    hits = exact or [f for f in found if want in f[0].lower() or want in f[1].lower()]
+    if len(hits) != 1:
+        return None
+    source, description = hits[0]
+    os.environ["PULSE_SOURCE"] = source
+    return pulse_index, description
 
 
 def resolve_input_device_name(device: Optional[int | str] = None) -> str:
