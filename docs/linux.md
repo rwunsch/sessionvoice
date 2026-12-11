@@ -17,7 +17,7 @@ What works and what does not yet:
 | the install mic check | the devices file, else `pactl` |
 | the lid probe | `/proc/acpi/button/lid/*/state`; none (WSL, a desktop) is `unknown`, which counts as open |
 | the speech server probe ([speech-server.md](speech-server.md)) | `lsof`, else `ss`; no launch-agent scan |
-| `ears services install` (launchd) | **not yet**: no systemd units. Run the keeper and servers yourself |
+| `ears services install`, `uninstall`, `status` | systemd --user units, [below](#the-services); stt, speech and speakers are macOS only and skipped |
 
 ## Pointing the ears and the mouth at the servers
 
@@ -39,6 +39,31 @@ or `EARS_LISTEN_STT_URL=http://127.0.0.1:2022/v1` (and `EARS_LISTEN_STT_MODEL`).
 named without a model asks for `whisper-1`, which whisper.cpp ignores.
 
 Check them with `mouth say "hello"` and `ears backends`.
+
+## The services
+
+On a host with no `launchctl` and systemd running (`/run/systemd/system`), `ears services
+install`, `uninstall` and `status` manage the same jobs as systemd user units, one per job, in
+`~/.config/systemd/user/<label>.service`: the same labels (`dev.sessionkit.voice.` then
+`ears-keeper`, `ears-mail`, `ears-mouth`, `ears-sounds`, `mouth-sounds` or `talk`), arguments,
+environment and log files as the launchd plists. Install writes each unit, reloads the user manager and
+starts it with `systemctl --user enable --now`, so it runs at the next login too; `status`
+reads `systemctl --user show`; a job that does not start names its
+`journalctl --user -u <label>.service`.
+
+| job | Linux |
+|---|---|
+| keeper, mail, mouth, sounds, talk | installed as units |
+| stt (Apple speech), speech (mlx-audio), speakers (the mlx diarizer) | skipped, one line each: macOS only. Install with only these exits 2 |
+
+- A fresh `ears.json` gets `final` = whisper on `:2022`, not mlx-audio on `:8890`
+  (`EARS_STT_URL` still wins). The mouth's Kokoro is still yours to name (below).
+- A unit at our label without `SESSIONKIT_INSTALLED_BY` in its environment is hand-made: left
+  as it is, and ours is skipped, as a hand-made plist is on a Mac.
+- The keeper's restart stops its captures with it: systemd's default kill mode stops the whole
+  unit, where launchd's keeper adopts the running captures.
+- `SESSIONPLATFORM_SERVICE_MANAGER` (`launchd` or `systemd`) and `SESSIONPLATFORM_SYSTEMCTL`
+  choose the manager and the program (sessionplatform's own variables).
 
 ## Choosing the audio path
 

@@ -10,6 +10,16 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+### Added: `ears services` on Linux, as systemd user units
+
+- On Linux with systemd running, `ears services install`, `uninstall` and
+  `status` manage the keeper, mail, mouth, sounds and talk jobs as systemd user
+  units (`~/.config/systemd/user/<label>.service`), with the same labels,
+  arguments, environment and logs as on a Mac. The macOS-only jobs (stt,
+  speech, speakers) are skipped with one line each. A fresh `ears.json` there
+  gets whisper on `:2022`. A host with neither launchd nor systemd still
+  refuses in one line ([docs/linux.md](docs/linux.md)).
+
 ## [0.4.0] - 2026-11-16
 
 ### Added: Talk has its own icon
