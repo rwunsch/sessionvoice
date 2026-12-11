@@ -132,6 +132,10 @@ lists the same checks, changing nothing):
   the same line; every weight already cached says so instead. It warns and goes on, never
   asks: a scripted install never waits on a prompt.
 
+On Linux (no launchctl, systemd --user running) install, uninstall and status take
+services_systemd instead: the same jobs as systemd user units, the macOS-only ones (stt,
+speech, speakers) skipped (docs/linux.md). Everything below is the launchd path.
+
 Whose plist: ONE label per job, whoever installs it, and install tells its own plist from a
 hand render by CONTENT, never by name. The hand templates in launchd/ render to the same
 labels install loads (dev.sessionkit.voice.ears-keeper, -mail, -speakers) and so to the same
@@ -1720,7 +1724,8 @@ def probe_stt(url: str, model: str | None = None, timeout: float = 30.0) -> str 
 
 
 def seed_stt(dry_run: bool = False, no_probe: str | None = None,
-             fell_back: list | None = None, listening: bool = False) -> str:
+             fell_back: list | None = None, listening: bool = False,
+             default: dict | None = None) -> str:
     """Write ``final`` into ears.json: from EARS_STT_URL/EARS_STT_MODEL when given (they
     replace it), else the default (Parakeet on mlx-audio) only when the file has none. An
     old ``stt`` counts as one (it is ``final``'s old name); a written ``final`` drops it, so
@@ -1741,15 +1746,17 @@ def seed_stt(dry_run: bool = False, no_probe: str | None = None,
     A STRANDED ears.json (``ears.home.stranded``) is not written, nor probed for.
     ``listening``: --listen was given, so a fresh file's "listen off" sentence is left out
     (set_listen's line, which follows, says it is on). The file is still created off, and
-    --listen's own write turns it on."""
-    said, fb = _seed_stt(dry_run, no_probe, listening)
+    --listen's own write turns it on.
+    ``default``: the final a fresh file gets instead of Parakeet on mlx-audio (Linux: whisper
+    :2022, services_systemd; mlx-audio is macOS only). EARS_STT_URL/EARS_STT_MODEL still win."""
+    said, fb = _seed_stt(dry_run, no_probe, listening, default)
     if fb and fell_back is not None:
         fell_back.append(fb)
     return said
 
 
 def _seed_stt(dry_run: bool = False, no_probe: str | None = None,
-              listening: bool = False) -> tuple[str, dict | None]:
+              listening: bool = False, default: dict | None = None) -> tuple[str, dict | None]:
     """seed_stt, and the fallback it ends on (stt_fallback's shape, None when the ears do not
     end on a fallback), for install's closing line."""
     import json
@@ -1833,6 +1840,8 @@ def _seed_stt(dry_run: bool = False, no_probe: str | None = None,
     stt = {"url": _stt_url()}
     if _stt_model():
         stt["model"] = _stt_model()
+    if default and not given:
+        stt = dict(default)
 
     said, fb = "", None
     if no_probe:
@@ -2014,6 +2023,9 @@ def _launchctl(*a: str) -> subprocess.CompletedProcess:
 
 
 NO_LAUNCHD = "macOS only (launchd)"
+#: install, uninstall and status on a host with neither launchd nor systemd --user
+NO_MANAGER = ("no service manager: install, uninstall and status need launchd (macOS) or "
+              "systemd --user (Linux with systemd running)")
 LAUNCHD_VERBS = ("install", "uninstall", "status")   # weights and schema never reach launchctl
 
 
@@ -2577,7 +2589,8 @@ def _heard_mta(dry_run: bool) -> list[str]:
     return out
 
 
-def mail_checks(dry_run: bool = False, runs: tuple[str, Path] | None = None) -> list[str]:
+def mail_checks(dry_run: bool = False, runs: tuple[str, Path] | None = None,
+                services: str = "the launchd services") -> list[str]:
     """What ears-mail needs to page anyone, checked and said. It configures nothing but the
     heard box on a mail-drop host: not postfix, not sessionmail's `sendmail` setting.
     ears-mail and the mouth's notices send by sessionmail's `message`. What carries a mail is
@@ -2596,16 +2609,17 @@ def mail_checks(dry_run: bool = False, runs: tuple[str, Path] | None = None) -> 
     No line cites the fire log. One that does must say that its exit 0 proves only that the
     heard box got the turn, nothing about an agent.
     RUNS: the hand-made mailer left running (label, plist), whose PATH `message` is checked
-    on instead of ours (_message_lines), and in whose environment sessionmail is asked."""
+    on instead of ours (_message_lines), and in whose environment sessionmail is asked.
+    SERVICES: what the lines call the jobs (systemd --user's on Linux, services_systemd)."""
     out = _message_lines(runs)
     shell = os.environ.get(CARRIER_VAR, "").strip()
     kind, said, got = sendmail_in_effect(runs)
     if shell:
-        out.append(f"the launchd services will not see {CARRIER_VAR}={shell} from your shell: "
+        out.append(f"{services} will not see {CARRIER_VAR}={shell} from your shell: "
                    f"they go by the `sendmail` key in sessionmail's settings file "
                    f"({MAIL_SETTINGS}), as sessionmail says next. Not configured here")
     if kind == "drop":
-        out.append(f"sendmail {said.split(';')[0]} for the launchd services (sessionmail's own "
+        out.append(f"sendmail {said.split(';')[0]} for {services} (sessionmail's own "
                    "answer): no postfix needed, and none is checked. Postfix is opt-in: the services "
                    f"send by it only when the `sendmail` key in {MAIL_SETTINGS} names it")
         return out + _heard_drop(dry_run, got, runs)
@@ -2614,11 +2628,11 @@ def mail_checks(dry_run: bool = False, runs: tuple[str, Path] | None = None) -> 
                    f"sends until they are fixed: {said}. Not configured here")
         return out
     if kind == "mta":
-        out.append(f"sendmail {said} for the launchd services (sessionmail's own answer)")
+        out.append(f"sendmail {said} for {services} (sessionmail's own answer)")
     elif kind == "mta-broken":
-        out.append(f"WARNING: sendmail BROKEN for the launchd services: {said}")
+        out.append(f"WARNING: sendmail BROKEN for {services}: {said}")
     else:
-        out.append(f"WARNING: sendmail UNKNOWN: what carries the launchd services' mail could "
+        out.append(f"WARNING: sendmail UNKNOWN: what carries {services}' mail could "
                    f"not be read from `message setup --dry-run` (sessionmail 0.2.0 or later): "
                    f"{said}. No heard box is made and nothing is checked; install goes on")
         return out
@@ -3882,9 +3896,13 @@ def main(argv=None) -> int:
     if not ("schema" in args and "--quiet" in args):   # the keeper's start says nothing of it
         warn_stranded("ears services")   # once per process: status and install alike
     a = p.parse_args(argv)
-    if a.verb in LAUNCHD_VERBS and not has_launchd():   # Linux: one line, not a traceback
-        print(f"ears services: {NO_LAUNCHD}", file=sys.stderr)
-        return 2
+    linux = None              # systemd --user's backend, on a host with no launchd (Linux)
+    if a.verb in LAUNCHD_VERBS and not has_launchd():
+        from . import services_systemd
+        linux = services_systemd.backend()
+        if linux is None:     # neither manager: one line, not a traceback
+            print(f"ears services: {NO_MANAGER}", file=sys.stderr)
+            return 2
     if a.only:
         names = [n for n in a.only.split(",") if n]
     else:                     # uninstall takes them all, so an stt agent from before goes too
@@ -3909,20 +3927,26 @@ def main(argv=None) -> int:
     if a.verb == "schema":
         return schema_verb(a.dry_run, a.quiet)
     if a.verb == "status":
-        return status()
+        return services_systemd.status(linux) if linux else status()
     if a.verb == "weights":
         return weights(a.json)
     if a.verb == "install":
         why = agent_refusal(names, a.agent, a.no_agent)
         if why and not a.dry_run:   # refused, before install(): with everything else missing
-            _refused_block(preflight(names, why))   # in the same block; nothing written
+            # in the same block; nothing written. On Linux the macOS-only jobs are never asked
+            _refused_block(preflight(services_systemd.installable(names) if linux else names, why))
             return 2
         kw = {"agent_why": why} if why else {}      # a dry run lists on, and exits 2
         if hosts is not None:                       # --allow-host, given: talk's names
             kw["hosts"] = hosts
         if a.listen:                                # --listen, given: the keeper's yes
             kw["listen"] = True
+        if linux:
+            return services_systemd.install(linux, names, a.dry_run, agent=a.agent, notify=a.notify,
+                                            no_prefetch=a.no_prefetch, **kw)
         return install(names, a.dry_run, agent=a.agent, notify=a.notify, no_prefetch=a.no_prefetch, **kw)
+    if linux:
+        return services_systemd.uninstall(linux, names, a.dry_run)
     return uninstall(names, a.dry_run)
 
 

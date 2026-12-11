@@ -1,5 +1,8 @@
-"""EARS-522: on a host with no launchctl (Linux), `ears services status|install|uninstall` and
-`ears speakers`' restart refuse in one plain line and exit 2, never a launchctl traceback.
+"""EARS-522: on a host with no launchctl and no systemd --user, `ears services
+status|install|uninstall` refuse in one plain line and exit 2, never a launchctl traceback; and
+`ears speakers`' restart refuses on any host with no launchctl (the speakers job is macOS only).
+On Linux with systemd --user running the three verbs take the systemd path instead
+(tests/test_services_systemd.py).
 
 The Doctor's Fedora dry run hit `FileNotFoundError: 'launchctl'` from services._launchctl, which
 ran launchctl with no lookup first. The missing host is faked here, never needed: shutil.which
@@ -17,12 +20,16 @@ import pytest
 from ears import cli, services, speakers
 from test_services_install_checks import fence  # noqa: F401  (a fixture)
 
-LINE = "ears services: macOS only (launchd)"
+LINE = "ears services: " + services.NO_MANAGER
 
 
 @pytest.fixture
-def linux(fence, monkeypatch):
-    """The fence, then no launchctl: the lookup misses it, and running it raises as on Linux."""
+def linux(fence, monkeypatch, tmp_path):
+    """The fence, then no launchctl: the lookup misses it, and running it raises as on Linux.
+    And no systemd --user either: sessionplatform finds no /run/systemd/system (on macOS it
+    answers launchd, which is not systemd)."""
+    import sessionplatform.services as platform_services
+    monkeypatch.setattr(platform_services, "SYSTEMD_RUNNING", tmp_path / "no-systemd-here")
     real = shutil.which
     monkeypatch.setattr(shutil, "which", lambda cmd, *a, **k: None if cmd == "launchctl" else real(cmd, *a, **k))
 
@@ -92,10 +99,12 @@ def test_macos_unchanged_status_still_asks_launchctl(fence, capsys):
 
 
 def test_a_real_process_with_no_launchctl_on_path_refuses(tmp_path):
-    """End to end, no patching: a child whose PATH holds no launchctl prints the line, exits 2."""
+    """End to end, no patching: a child whose PATH holds no launchctl, with launchd chosen as
+    the manager (so no systemd on this host is asked), prints the line, exits 2."""
     empty = tmp_path / "bin"
     empty.mkdir()
-    env = {**os.environ, "PATH": str(empty), "HOME": str(tmp_path / "home")}
+    env = {**os.environ, "PATH": str(empty), "HOME": str(tmp_path / "home"),
+           "SESSIONPLATFORM_SERVICE_MANAGER": "launchd"}
     r = subprocess.run([sys.executable, "-c", "import sys; from ears import cli; "
                         "sys.exit(cli.main(['services', 'status']))"],
                        capture_output=True, text=True, env=env, cwd=Path(__file__).resolve().parents[1],
