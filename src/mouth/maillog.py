@@ -39,7 +39,8 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Optional
 
-from sessionplatform import maildir as _md
+# sessionplatform's maildir, or box's -S fallback (bin/mouth-timeline): ONE fallback, in box.
+from mouth.box import _md
 
 from ears import envnames
 from ears.maildir import private as _private_maildir
