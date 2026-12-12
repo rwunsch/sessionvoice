@@ -417,7 +417,8 @@ def test_the_python_log_names_are_known():
     WRITERS = {"ears-mail.fire.jsonl", "ears-sounds.jsonl", "mouth-sounds.jsonl",
                "ears-view-push.log", "install.log", "player.log", "split.log",
                "{}.log", "ears-{}.log",   # services.spec's job logs, LOGS / f"..."
-               ".log"}   # an f-string's tail, which ast.walk also visits on its own
+               ".log",   # an f-string's tail, which ast.walk also visits on its own
+               "ears-keeper-capture.log"}   # the keeper's capture log; mic_check names it (Linux line)
     KEPT = {
         "capture-{}.log": "keeper/call-ears: each call ear's log in $CALL_EARS_DIR (state), "
                           "inside the EARS-372 conflict fence: left, a named gap",

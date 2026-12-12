@@ -11,7 +11,7 @@
 # - no subshell unless the script is reached through a symlink (~5 ms);
 # - `-m mouth.timeline`, the verb's own parser, not every mouth subcommand's.
 # The python, never PATH's python3 (on a clean Mac that is Apple's 3.9, below the
-# package's 3.10 floor), is the first of:
+# package's 3.11 floor), is the first of:
 #   1. $MOUTH_PYTHON, when set: explicit, so if it is not executable that is exit 2, no
 #      fall-through;
 #   2. <repo>/.venv/bin/python, a checkout's own (README, Install: `uv venv`; bin/ears and

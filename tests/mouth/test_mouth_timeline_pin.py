@@ -1,6 +1,6 @@
 """bin/mouth-timeline runs the checkout's OWN python, never PATH's python3 (EARS-402).
 
-PATH's python3 on a clean Mac is Apple's 3.9.6, below the package's 3.10 floor: importing
+PATH's python3 on a clean Mac is Apple's 3.9.6, below the package's 3.11 floor: importing
 ears/events.py (`int | None`) raised TypeError and every notifier call failed. The wrapper
 now runs $MOUTH_PYTHON when that is set, else <repo>/.venv/bin/python, else the installed uv
 tool's python (<tools>/sessionkit, then <tools>/sessionvoice: EARS-440, a plugin's copy of bin/
@@ -84,7 +84,7 @@ def test_with_no_venv_and_no_tool_it_refuses_in_one_line_naming_an_install_fix(s
     assert p.stdout == ""
     lines = p.stderr.splitlines()
     assert len(lines) == 1, p.stderr
-    for part in ("mouth-timeline: no python found", "3.10", "uv tool install --python 3.14 sessionkit",
+    for part in ("mouth-timeline: no python found", "3.11", "uv tool install --python 3.14 sessionkit",
                  "uv sync", "MOUTH_PYTHON"):
         assert part in lines[0], (part, lines[0])
     # the fix that applies to a stranger's install comes first; `uv sync` is the checkout's
@@ -173,7 +173,7 @@ def test_a_missing_mouth_python_is_refused_never_fallen_through(scratch, tmp_pat
     assert p.stdout == ""
     lines = p.stderr.splitlines()
     assert len(lines) == 1, p.stderr
-    assert f"MOUTH_PYTHON={gone}" in lines[0] and "3.10" in lines[0], lines[0]
+    assert f"MOUTH_PYTHON={gone}" in lines[0] and "3.11" in lines[0], lines[0]
     assert not (tmp_path / "kit").exists(), "an explicit MOUTH_PYTHON fell through to the tool"
 
 
@@ -201,7 +201,7 @@ def test_the_real_wrapper_works_with_the_system_python_first_on_path(tmp_path):
     home.mkdir()
     env = {"PATH": f"{first}:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(home), "LANG": "C.UTF-8",
            "VOICEMODE_BASE_DIR": str(tmp_path / "base"), "MOUTH_DIR": str(tmp_path / "mouth")}
-    on_path = subprocess.run(["/bin/sh", "-c", "python3 -c 'import sys; print(sys.version_info[:2] < (3, 10))'"],
+    on_path = subprocess.run(["/bin/sh", "-c", "python3 -c 'import sys; print(sys.version_info[:2] < (3, 11))'"],
                              env=env, capture_output=True, text=True, timeout=30)
     assert on_path.stdout.strip() == "True", on_path      # the setup really is below the floor
     p = _run(WRAPPER, env)

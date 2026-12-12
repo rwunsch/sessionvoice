@@ -5,7 +5,7 @@ while the keeper follows the input by PulseAudio's names (pactl's description,
 e.g. 'RDP Source', or the source name, e.g. 'RDPSource'). The capture then
 refused every name ("no input device matches 'RDP Source'; inputs are:
 'pulse', 'default'"), and the keeper relaunched it every ~11 s, mailing a
-FAILED notice each time (found live on WSL, 2026-12-11). Now a name that
+FAILED notice each time (found live on WSL). Now a name that
 matches no PortAudio input but matches a Pulse source opens `pulse` with
 PULSE_SOURCE set to that source, which libpulse reads when the stream opens.
 """

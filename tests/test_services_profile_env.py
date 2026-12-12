@@ -1,6 +1,6 @@
 """Services installed from a separate Claude profile carry its CLAUDE_CONFIG_DIR.
 
-Found live on Linux (2026-12-11, V121): the seats ran under
+Found live on Linux (V121): the seats ran under
 CLAUDE_CONFIG_DIR=~/.claude-sessionkit, the services had no CLAUDE_CONFIG_DIR, so
 the mail drop's map generator read ~/.claude/sessions, found no live session, and
 every heard turn and seat copy went nowhere. The jobs that send mail (keeper,

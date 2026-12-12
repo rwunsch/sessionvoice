@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping, Optional
 
 from ears import heard, pulse
-from ears.home import item_source, state_dir
+from ears.home import item_source, log_dir, state_dir
 from sessionplatform import procs
 
 # --- the bound ---------------------------------------------------------------------
@@ -104,7 +104,7 @@ NOT_HEARD_LINE = ("mic NOT HEARD in {bound} s ({why}): open System Settings > Pr
 #: The same on Linux: no privacy switch there; the input and the capture's own words are where to look.
 NOT_HEARD_LINE_LINUX = ("mic NOT HEARD in {bound} s ({why}): check the input with "
                         "`pactl list short sources` and the capture's words in "
-                        "~/.sessionkit/voice/log/ears-keeper-capture.log, " + REMEDY)
+                        "{log}, " + REMEDY)
 LID_LINE = ("mic NOT HEARD: the lid is shut, so the built-in mic is off; "
             "open the lid or plug in a mic, " + REMEDY)
 #: ears.json pins an input that is not connected: the keeper starts no capture on anything else
@@ -459,7 +459,8 @@ def line(v: Verdict, bound_s: float, *, app_label: str = "", after: Optional[flo
     if v.kind == LID:
         return fail(LID_LINE)
     if _linux():
-        return fail(NOT_HEARD_LINE_LINUX.format(bound=secs(bound_s), why=WHY[v.kind]))
+        return fail(NOT_HEARD_LINE_LINUX.format(bound=secs(bound_s), why=WHY[v.kind],
+                                                log=log_dir() / "ears-keeper-capture.log"))
     return fail(NOT_HEARD_LINE.format(bound=secs(bound_s), why=WHY[v.kind], app=app_label))
 
 

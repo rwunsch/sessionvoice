@@ -1,6 +1,6 @@
 """The NOT HEARD line on Linux names Linux's places, never macOS's System Settings.
 
-Found live on WSL (2026-12-11): `ears services install --listen` told a Linux user to
+Found live on WSL: `ears services install --listen` told a Linux user to
 open System Settings > Privacy & Security > Microphone.
 """
 
