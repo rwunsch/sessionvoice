@@ -117,6 +117,10 @@ def mailed(rig, path: Path, extra=None) -> str:
     m["Message-ID"] = mid
     m["X-Mouth-File"] = str(path)
     m["X-Mouth-Device"] = "null"
+    # Arrival order is X-Mouth-Order, else the file's mtime, and two mails written within a tick
+    # (2-4 ms on Linux, measured) share one: the random file name then orders them. Stamp the
+    # clock, as say() does, so these mails keep the order they were sent in.
+    m["X-Mouth-Order"] = str(time.time_ns())
     if extra is not None:
         m["X-Mouth-Extra"] = json.dumps(extra)
     m.set_content("")
