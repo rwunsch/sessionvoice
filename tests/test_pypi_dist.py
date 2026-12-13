@@ -140,8 +140,10 @@ def _rows(rig) -> list[dict]:
 
 
 def _refused(p, code: int) -> bool:
-    """make exits 2 whenever a recipe fails; the recipe's own exit is in its Error line."""
-    return p.returncode == 2 and f"[pypi-dist] Error {code}" in p.stderr
+    """make exits 2 whenever a recipe fails; the recipe's own exit is in its Error line.
+    GNU make 4 writes that line ``[<Makefile>:<line>: pypi-dist] Error N``, make 3.81
+    (macOS) ``[pypi-dist] Error N``: the ``pypi-dist] Error N`` tail is in both."""
+    return p.returncode == 2 and f"pypi-dist] Error {code}" in p.stderr
 
 
 def _dists(rig) -> tuple[Path, Path]:

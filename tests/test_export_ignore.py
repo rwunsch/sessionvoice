@@ -207,6 +207,10 @@ def test_the_openspec_pointer_is_still_tracked():
     tracked = _tracked(OPENSPEC_POINTER)
     if tracked is None:
         pytest.skip("not a git checkout of this repo (a wheel, sdist or the archive): no HEAD")
+    if not tracked and not (ROOT / OPENSPEC_POINTER).exists():
+        pytest.skip(f"{OPENSPEC_POINTER} is in no commit of this repo (the public history starts at "
+                    "the squashed release 0.4.0, which does not carry it): the pointer is private, "
+                    "and there is nothing here for the ignore lines to hide")
     assert tracked, f"{OPENSPEC_POINTER} is not tracked: the archive check would pass vacuously"
 
 

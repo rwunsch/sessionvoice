@@ -32,7 +32,8 @@ KEEPER = ("ears-keeper.sh", "call-ears", "input-watch.swift", "ears-mail.py",
           "phone_roots.py")                                     # call sockets: EARS-372
 SCHEMAS = ("ears.schema.json", "ears-sounds.schema.json", "mouth.schema.json", "talk.schema.json")
 SEPARATOR = ("run.py", "requirements.lock")   # the split's runner and its venv's lock
-BASE = {"numpy", "pyyaml", "httpx", "sounddevice"}
+# sessionplatform: the family's shared platform layer (home dirs, locks, services), a base requirement since the port.
+BASE = {"numpy", "pyyaml", "httpx", "sounddevice", "sessionplatform"}
 SMART_TURN = {"onnxruntime", "transformers"}
 
 BUILD = ("import sys\n"
@@ -134,7 +135,7 @@ def _requirement(line: str) -> tuple[str, str]:
     return re.sub(r"[-_.]+", "-", name).lower(), marker.strip()
 
 
-def test_the_base_requires_are_numpy_pyyaml_httpx_and_sounddevice(wheel):
+def test_the_base_requires_are_numpy_pyyaml_httpx_sounddevice_and_sessionplatform(wheel):
     reqs = [_requirement(r) for r in _metadata(wheel).get_all("Requires-Dist")]
     assert {n for n, m in reqs if not m} == BASE
 
