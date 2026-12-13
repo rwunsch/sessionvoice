@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -52,6 +53,11 @@ def mail(d, name, headers=(), body="hello there", frm=None, to=None, sig=None):
     if sig:
         lines.append(f"X-Session-Signature: {sig}")
     lines += [f"{k}: {v}" for k, v in dict(headers).items()]
+    if "X-Mouth-Order" not in dict(headers):
+        # arrival order is X-Mouth-Order, else the file's mtime, which lags the clock by up to a
+        # tick on Linux (2-4 ms, measured): stamp it, as say() does, so a mail written just after
+        # a local line orders after it
+        lines.append(f"X-Mouth-Order: {time.time_ns()}")
     p = put(box.box_dir(d), name, "\n".join(lines) + "\n\n" + body + "\n")
     return p
 

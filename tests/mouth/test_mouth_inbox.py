@@ -53,6 +53,11 @@ def deliver(box, body="", subject="hi", sender=f"vera@{HOST}.example.net", **hea
     m["X-Session-From"] = "9af31984"
     for k, v in headers.items():
         m[k.replace("_", "-")] = v
+    # Arrival order is X-Mouth-Order, else the file's mtime, which lags the clock by up to a tick
+    # on Linux (2-4 ms, measured): a headerless file written just after a local say() could order
+    # BEFORE it. Stamp the clock, as say() does, unless the test sets the header itself.
+    if "X-Mouth-Order" not in m:
+        m["X-Mouth-Order"] = str(time.time_ns())
     m.set_content(body)
     put(box.mail, f"{time.time_ns()}.{box.n[0]}.{HOST}", bytes(m))
     return mid

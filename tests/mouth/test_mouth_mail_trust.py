@@ -28,6 +28,7 @@ a fake, so no ffmpeg runs and nothing is fetched.
 """
 
 import json
+import time
 
 import pytest
 
@@ -59,6 +60,11 @@ def forged(d, name, headers, body="hello there", to=None, frm=None):
     lines = [f"From: {frm or f'ivy@{host}'}", f"To: {to or f'mouth@{host}'}", f"Subject: {body[:40]}",
              f"Message-ID: <{name}@forged.example>"]
     lines += [f"{k}: {v}" for k, v in headers.items()]
+    if "X-Mouth-Order" not in headers:
+        # arrival order is X-Mouth-Order, else the file's mtime, which lags the clock by up to a
+        # tick on Linux (2-4 ms, measured): stamp it, as say() does, so a mail written just after
+        # a local line orders after it
+        lines.append(f"X-Mouth-Order: {time.time_ns()}")
     p = put(box.box_dir(d), name, "\n".join(lines) + "\n\n" + body + "\n")
     return p
 
