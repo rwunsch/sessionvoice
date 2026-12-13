@@ -200,6 +200,10 @@ class FakeBot:
                 return
 
     def close(self) -> None:
+        try:
+            self.srv.shutdown(socket.SHUT_RDWR)  # Linux: close() alone leaves _serve asleep in accept()
+        except OSError:
+            pass
         self.srv.close()
         try:
             os.unlink(self.path)

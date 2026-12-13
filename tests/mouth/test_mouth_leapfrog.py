@@ -41,6 +41,7 @@ from mouth import bed, hold, player
 
 from test_mouth_bed import (env, kind, play, rows, run, say,  # noqa: F401 - fixtures
                             started, tone, wait_for)
+from tests.sockets import wake_and_close
 
 DUCK = pytest.mark.parametrize("duck", [True, False], ids=["duck-on", "duck-off"])
 LONG = "word " * 12          # ~4 s on the silence backend: a line that is still playing
@@ -343,7 +344,7 @@ class SlowBot:
         c.close()
 
     def close(self) -> None:
-        self.srv.close()
+        wake_and_close(self.srv)
 
 
 @pytest.mark.parametrize("stall", [0.0, 0.5], ids=["healthy-bot", "slow-bot"])

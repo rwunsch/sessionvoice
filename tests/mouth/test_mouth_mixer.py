@@ -29,6 +29,7 @@ from mouth import bed, output
 
 from test_mouth_bed import (RecOut, deliver, env, kind, play, rows, run, say,  # noqa: F401 - fixtures
                             started, wait_for)
+from tests.sockets import wake_and_close
 
 RATE = 24000
 BLOCK = int(RATE * output.MIX_BLOCK_S)
@@ -443,7 +444,7 @@ class SegBot:
         c.close()
 
     def close(self):
-        self.srv.close()
+        wake_and_close(self.srv)
 
 
 @pytest.fixture

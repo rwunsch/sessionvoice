@@ -10,6 +10,7 @@ import json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 import pytest
+from tests.sockets import wake_and_close
 
 SCRIPT = Path(__file__).resolve().parent.parent / "keeper" / "ears-mail.py"
 RULES = {
@@ -1199,7 +1200,7 @@ class Leg:
                 c.close()
 
     def close(self):
-        self.srv.close()
+        wake_and_close(self.srv)
         if os.path.exists(self.path):
             os.unlink(self.path)
 

@@ -36,6 +36,7 @@ from test_mouth import box, lines, run_player, say  # noqa: F401 - fixtures
 from mouth import mpv
 from tests import env_fence
 from ears import envnames
+from tests.sockets import wake_and_close
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 
@@ -114,9 +115,9 @@ class FakeMpv:
         return [r["command"][2] for r in self.requests if r["command"][0] == "set_property"]
 
     def close(self):
-        self.srv.close()
+        wake_and_close(self.srv)
         for c in self.conns:
-            c.close()
+            wake_and_close(c)
         shutil.rmtree(self.dir, ignore_errors=True)
 
 

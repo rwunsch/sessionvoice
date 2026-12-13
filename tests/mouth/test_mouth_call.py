@@ -20,6 +20,7 @@ import pytest
 from mouth import output, player
 
 from test_mouth import box, lines, run_player, say  # noqa: F401 - fixtures
+from tests.sockets import wake_and_close
 
 
 class FakeBot:
@@ -92,7 +93,7 @@ class FakeBot:
 
     def close(self):
         self.closed.set()
-        self.srv.close()
+        wake_and_close(self.srv)
 
 
 @pytest.fixture
