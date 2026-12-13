@@ -161,6 +161,7 @@ def test_a_real_uninstall_still_boots_out_and_deletes_every_label(sp, capsys):
 def test_main_hands_uninstall_the_flag(monkeypatch):
     got = []
     monkeypatch.setattr(services, "uninstall", lambda names, dry=False: got.append(dry) or 0)
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     services.main(["uninstall", "--dry-run"]); services.main(["uninstall"])
     assert got == [True, False]
 

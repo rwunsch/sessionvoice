@@ -53,6 +53,9 @@ def sp(fence, monkeypatch):
         return subprocess.CompletedProcess(a, 0, "", "")
 
     monkeypatch.setattr(services, "_launchctl", launchctl)
+    # the stub IS launchd here: without this a host with no launchctl on PATH (Linux)
+    # takes the systemd --user path, and the plists these tests write are never its files
+    monkeypatch.setattr(services, "has_launchd", lambda: True)
     monkeypatch.setattr(services, "_pgrep", lambda pattern: list(procs))
     # do-004's install checks, passing: an arm64 macOS 14+ host whose venv build and model
     # download are faked (test_services_speakers_checks covers each refusal)
@@ -216,6 +219,7 @@ def test_the_heard_log_is_the_keepers_never_the_installers_root(sp, monkeypatch,
 
 def _verbs(monkeypatch, argv):
     got = {}
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     monkeypatch.setattr(services, "install", lambda names, dry=False, **kw: got.update(install=names) or 0)
     monkeypatch.setattr(services, "uninstall", lambda names, dry=False: got.update(uninstall=names) or 0)
     services.main(argv)

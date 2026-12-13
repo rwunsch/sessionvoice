@@ -68,6 +68,7 @@ def test_a_bare_install_loads_the_sounds(monkeypatch):
     promise); `--only sounds` still names the two jobs alone; uninstall takes them with the rest."""
     got = {}
     monkeypatch.setattr(services, "install", lambda names, dry=False, **kw: got.update(install=names) or 0)
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     monkeypatch.setattr(services, "uninstall", lambda names, dry=False: got.update(uninstall=names) or 0)
     services.main(["install", "--no-agent"])
     assert set(JOBS) <= set(got["install"])
