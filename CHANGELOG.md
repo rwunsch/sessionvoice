@@ -20,6 +20,13 @@ All notable changes to sessionvoice are documented here. The format is
   gets whisper on `:2022`. A host with neither launchd nor systemd still
   refuses in one line ([docs/linux.md](docs/linux.md)).
 
+### Added: `ears home migrate` on Linux
+
+- `ears home migrate` runs on Linux. It swaps each old path for a link in one
+  `renameat2(RENAME_EXCHANGE)`, as macOS does with `renamex_np`, and its volume
+  check reads the file system type (ext2/3/4, xfs, btrfs, tmpfs, f2fs, overlayfs,
+  bcachefs take the exchange). Before, every run on Linux refused at that check.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added: Talk has its own icon
