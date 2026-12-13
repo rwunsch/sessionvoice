@@ -36,7 +36,7 @@ from tests._anchor import ANCHOR
 ROOT = Path(__file__).resolve().parent.parent
 
 #: Directories never scanned: tests, internal notes, and tooling that is not shipped.
-SKIP_DIRS = {"tests", ".git", ".venv", "venv", "node_modules", "__pycache__", "build",
+SKIP_DIRS = {"tests", ".git", ".claude", ".venv", "venv", "node_modules", "__pycache__", "build",
              "dist", ".pytest_cache", ".ruff_cache", ".mypy_cache"}
 SKIP_PATHS = {Path("docs/internal")}
 

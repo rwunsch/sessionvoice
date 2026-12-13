@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXEMPT = {"CHANGELOG.md"}
-PRUNE = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "build", "dist"}
+PRUNE = {".git", ".claude", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "build", "dist"}
 
 NAME = r"[A-Za-z0-9_.-]+"
 # A file or folder URL into a kit repo: its repo and the ref (branch, tag or HEAD) it names.

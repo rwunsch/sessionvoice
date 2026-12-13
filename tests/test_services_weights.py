@@ -31,7 +31,7 @@ WEIGHTS = dict(services.SPEECH_WEIGHTS)
 PARAKEET, KOKORO, VOICES = (r for r, _ in services.SPEECH_WEIGHTS)
 HF_VARS = ("HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE", "HF_HOME", "XDG_CACHE_HOME")
 OTHER = "0123456789abcdef0123456789abcdef01234567"
-SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "build", "dist"}
+SKIP_DIRS = {".git", ".claude", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "build", "dist"}
 
 
 @pytest.fixture

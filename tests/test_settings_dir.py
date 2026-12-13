@@ -85,7 +85,7 @@ ALLOWED = (
 #: The files whose allowed lines are tests and fixtures, not code (the one-constant check).
 FIXTURE_FILES = {rel for rel, _, why in ALLOWED if why == FIXTURE}
 #: Not walked when the repo is not a git checkout (an archive).
-PRUNE = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "build", "dist"}
+PRUNE = {".git", ".claude", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "build", "dist"}
 
 
 @pytest.fixture
