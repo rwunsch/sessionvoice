@@ -23,7 +23,7 @@ How (design.md D7.4, D7.5): every lock it must hold is held for the whole run (`
 (one inode, so one lock on both sides). Everything else is copied byte for byte into a staging
 folder beside the new root, verified (size, sha256, mode), and published by one ``rename``.
 Each original is then swapped for a link to its new place in ONE exchange (``renamex_np``,
-``RENAME_SWAP``), so the old path never stops existing; the original stays beside it as
+``RENAME_SWAP``; on Linux ``renameat2`` with ``RENAME_EXCHANGE``), so the old path never stops existing; the original stays beside it as
 ``<path>.pre-sessionkit``. A sweep carries what arrived during the run, and never overwrites.
 
 It never deletes (no unlink, rmtree or rmdir here), never touches launchd (``launchctl print``
@@ -126,6 +126,15 @@ READERS = (
 OURS, VOICEMODE = "sessionvoice", "voicemode"
 
 RENAME_SWAP = 0x2
+#: Linux's name for the same exchange: ``renameat2(2)`` with RENAME_EXCHANGE (glibc 2.28+).
+RENAME_EXCHANGE = 0x2
+AT_FDCWD = -100
+#: ``statfs(2)`` ``f_type`` of the filesystems whose rename takes RENAME_EXCHANGE (kernel 3.15+
+#: for ext4, btrfs and tmpfs; xfs 4.0; f2fs 4.9; overlayfs 4.x). A volume not listed
+#: (9p, NTFS, FAT, NFS, FUSE) is refused at the preflight rather than failing half-way.
+LINUX_SWAP_FS = {0xEF53: "ext2/3/4", 0x58465342: "xfs", 0x9123683E: "btrfs",
+                 0x01021994: "tmpfs", 0xF2F52010: "f2fs", 0x794C7630: "overlayfs",
+                 0xCA451A4E: "bcachefs"}
 ATTR_BIT_MAP_COUNT = 5
 ATTR_VOL_INFO = 0x80000000
 ATTR_VOL_CAPABILITIES = 0x00020000
@@ -167,7 +176,10 @@ _LIBC = None
 def _libc():
     global _LIBC
     if _LIBC is None:
-        _LIBC = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+        # Linux: the running process already maps libc; ``find_library`` there would run
+        # ``ldconfig`` as a child, to learn a name the process has no need of.
+        name = None if sys.platform.startswith("linux") else ctypes.util.find_library("c")
+        _LIBC = ctypes.CDLL(name, use_errno=True)
     return _LIBC
 
 
@@ -183,8 +195,24 @@ class _VolCaps(ctypes.Structure):
                 ("valid", ctypes.c_uint32 * 4)]
 
 
+def _can_swap_linux(path) -> bool:
+    """The volume PATH is on is one whose rename takes RENAME_EXCHANGE (``statfs(2)``, a read)."""
+    try:
+        buf = ctypes.create_string_buffer(256)       # struct statfs; f_type is its first field
+        if _libc().statfs(os.fsencode(str(path)), buf) != 0:
+            return False
+        f_type = ctypes.c_long.from_buffer(buf).value & 0xFFFFFFFF
+        _libc().renameat2                            # glibc 2.28+: else no exchange to take
+    except (OSError, AttributeError, TypeError):
+        return False
+    return f_type in LINUX_SWAP_FS
+
+
 def _can_swap(path) -> bool:
-    """The volume PATH is on reports ``VOL_CAP_INT_RENAME_SWAP`` (``getattrlist(2)``, a read)."""
+    """The volume PATH is on reports ``VOL_CAP_INT_RENAME_SWAP`` (``getattrlist(2)``, a read);
+    on Linux, that it is a filesystem that exchanges two names in one rename."""
+    if sys.platform.startswith("linux"):
+        return _can_swap_linux(path)
     try:
         al = _AttrList(ATTR_BIT_MAP_COUNT, 0, 0, ATTR_VOL_INFO | ATTR_VOL_CAPABILITIES, 0, 0, 0)
         buf = _VolCaps()
@@ -201,6 +229,16 @@ def _swap(a, b) -> None:
     """Exchange A and B in one step (``renamex_np(A, B, RENAME_SWAP)``): each name now holds
     what the other held, and neither is ever missing."""
     sys.audit("os.rename", str(a), str(b))   # the same audit event a rename raises
+    if sys.platform.startswith("linux"):
+        try:
+            fn = _libc().renameat2
+        except AttributeError:
+            raise OSError(errno.ENOTSUP, "renameat2 is not available", str(a)) from None
+        fn.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+        if fn(AT_FDCWD, os.fsencode(str(a)), AT_FDCWD, os.fsencode(str(b)), RENAME_EXCHANGE) != 0:
+            e = ctypes.get_errno()
+            raise OSError(e, os.strerror(e), str(a), None, str(b))
+        return
     try:
         fn = _libc().renamex_np
     except AttributeError:

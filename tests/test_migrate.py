@@ -1,12 +1,13 @@
 """``ears home migrate`` (ears.migrate, design.md D7), tests M1-M16, all on fake HOMEs under
 tmp_path. No test runs the verb on a real HOME: every Host here is built by the ``mk``
 fixture, with a fake launchctl that records its argv (and answers ``print`` only), a fake
-process list and no rlimit change. The swap is the real ``renamex_np``, on tmp_path.
+process list and no rlimit change. The swap is the real ``renamex_np`` (Linux: ``renameat2``), on tmp_path.
 
 Two kinds of host: an S host keeps the heard log in 0.3.2's own root (``~/.sessionvoice``), a
 V host in VoiceMode's (``~/.voicemode``), beside VoiceMode's own files. Strays sit at their
 old paths (ears.home.ITEMS)."""
 import ast
+import ctypes
 import fcntl
 import hashlib
 import json
@@ -348,6 +349,19 @@ def test_m2_refusal_7_a_volume_that_cannot_swap(mk):
 
 def test_m2_the_real_volume_check_answers_on_tmp(tmp_path):
     assert M._can_swap(tmp_path) is True
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="statfs(2) f_type is the Linux volume check")
+@pytest.mark.parametrize("f_type, can", [(0xEF53, True), (0x01021994, True), (0x6969, False)])  # ext4, tmpfs, NFS
+def test_m2_on_linux_a_filesystem_that_cannot_exchange_names_refuses_the_volume(tmp_path, monkeypatch, f_type, can):
+    class Libc:
+        renameat2 = object()
+
+        def statfs(self, path, buf):
+            ctypes.c_long.from_buffer(buf).value = f_type
+            return 0
+    monkeypatch.setattr(M, "_libc", lambda: Libc())
+    assert M._can_swap(tmp_path) is can
 
 
 def test_m2_refusal_8_a_full_disk(mk):
