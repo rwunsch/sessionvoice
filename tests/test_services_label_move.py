@@ -80,6 +80,7 @@ def launchd(monkeypatch, tmp_path):
     agents = tmp_path / "LaunchAgents"
     agents.mkdir()
     monkeypatch.setattr(services, "AGENTS", agents)
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     monkeypatch.setattr(services, "LOGS", tmp_path / "logs")
     monkeypatch.setenv("SESSIONVOICE_HOME", str(tmp_path / "sessionvoice"))   # the install log's root
     monkeypatch.setattr(services, "seed_stt", lambda **kw: "stt kept")

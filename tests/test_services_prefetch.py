@@ -282,6 +282,7 @@ def test_any_other_env_value_prefetches(px, monkeypatch, value):
 
 def test_the_flag_reaches_install(monkeypatch):
     got = {}
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     monkeypatch.setattr(services, "install", lambda names, dry=False, **kw: got.update(kw) or 0)
     services.main(["install", "--agent", "dave", "--no-prefetch"])   # bare and seatless: refused
     assert got["no_prefetch"] is True

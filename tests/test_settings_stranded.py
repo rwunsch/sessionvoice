@@ -300,6 +300,7 @@ def test_once_per_process_in_a_real_process(fake_home):
 def test_ears_services_says_it(fake_home, capsys, monkeypatch):
     new, old = strand(fake_home, "mouth-sounds.json")
     monkeypatch.setattr(services, "status", lambda: 0)
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     assert services.main(["status"]) == 0
     assert capsys.readouterr().err.splitlines() == [
         f"ears services: {home.STRANDED.format(new=new, old=old)}"]

@@ -106,6 +106,7 @@ def test_speech_is_a_service_in_the_bare_install_and_only_leaves_it_out():
 
 def test_only_leaves_speech_out(monkeypatch):
     got = {}
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     monkeypatch.setattr(services, "install", lambda names, dry=False, **kw: got.update(names=names) or 0)
     services.main(["install", "--only", "mouth,keeper"])
     assert got["names"] == ["mouth", "keeper"]

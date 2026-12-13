@@ -11,6 +11,7 @@ import plistlib
 import pwd
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -68,6 +69,12 @@ def fence(monkeypatch, tmp_path, fake_message_on_path):
         return None
 
     monkeypatch.setattr(services, "_launchctl", launchctl)
+    # launchd is the host here: the stub above answers for launchctl, so its lookup finds it
+    # on any host (a Linux one too). A fixture built on this one that fakes a host with no
+    # launchctl (test_services_systemd, test_services_no_launchd) patches which again after.
+    real_which = shutil.which
+    monkeypatch.setattr(shutil, "which", lambda cmd, *a, **k:
+                        "/usr/bin/launchctl" if cmd == "launchctl" else real_which(cmd, *a, **k))
     monkeypatch.setattr(services, "_postconf", lambda param: "hash:/etc/postfix/agents.d/vmailbox")
     monkeypatch.setattr(services, "_vmailbox_gen", vmailbox)
     monkeypatch.setattr(services, "probe_stt", probe)
@@ -1202,6 +1209,7 @@ def test_dry_run_agent_adds_nothing(fence, capsys):
 
 def test_main_passes_agent_and_notify(monkeypatch):
     got = {}
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     monkeypatch.setattr(services, "install", lambda names, dry=False, **kw: got.update(kw, names=names) or 0)
     services.main(["install", "--agent", "dave", "--notify", "someone"])
     assert got == {"agent": "dave", "notify": "someone", "no_prefetch": False,
@@ -1296,6 +1304,7 @@ def test_no_agent_installs_as_a_bare_install_did_and_still_warns(fence, monkeypa
 
 def test_main_hands_install_no_agent_as_no_agent(monkeypatch):
     got = {}
+    monkeypatch.setattr(services, "has_launchd", lambda: True)   # the launchd verbs under test, on any host
     monkeypatch.setattr(services, "install", lambda names, dry=False, **kw: got.update(kw, dry=dry) or 0)
     assert services.main(["install", "--no-agent", "--notify", "someone"]) == 0
     assert got == {"agent": None, "notify": "someone", "no_prefetch": False, "dry": False}
