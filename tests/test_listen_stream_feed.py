@@ -19,6 +19,7 @@ killed at teardown if still there. No device, no network.
 
 from __future__ import annotations
 
+from sessionplatform.procs import probe as procs_probe  # never os.kill(pid, 0): CTRL_C_EVENT on Windows
 import json
 import os
 import sys
@@ -83,7 +84,7 @@ def spawn(children, code, *args, live=True, **kw):
 
 def gone(pid: int) -> bool:
     try:
-        os.kill(pid, 0)
+        procs_probe(pid)
     except ProcessLookupError:
         return True
     return False

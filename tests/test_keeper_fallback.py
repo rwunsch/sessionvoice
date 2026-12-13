@@ -7,6 +7,7 @@ into the cable. These run the keeper's decision functions alone (pick_input,
 pick_output), and check_output against a fake SwitchAudioSource on PATH, so no
 real audio device is read or changed.
 """
+from sessionplatform.procs import probe as procs_probe  # never os.kill(pid, 0): CTRL_C_EVENT on Windows
 import json
 import os
 import re
@@ -351,7 +352,7 @@ def _a_dead_pid():
     p = subprocess.Popen(["/usr/bin/true"])
     p.wait()
     try:
-        os.kill(p.pid, 0)
+        procs_probe(p.pid)
     except ProcessLookupError:
         return p.pid
     pytest.skip(f"pid {p.pid} was reused at once")

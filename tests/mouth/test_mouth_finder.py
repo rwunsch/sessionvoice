@@ -21,6 +21,7 @@ on elapsed time.
 
 from __future__ import annotations
 
+from sessionplatform.procs import probe as procs_probe  # never os.kill(pid, 0): CTRL_C_EVENT on Windows
 import json
 import os
 import signal
@@ -75,7 +76,7 @@ def gone(pid: int, within_s: float = 10.0) -> bool:
     end = time.monotonic() + within_s
     while time.monotonic() < end:
         try:
-            os.kill(pid, 0)
+            procs_probe(pid)
         except ProcessLookupError:
             return True
         stat_ = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)],

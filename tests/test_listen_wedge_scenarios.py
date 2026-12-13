@@ -15,6 +15,7 @@ it is still there (which is the failure). No device, no network, no live capture
 
 from __future__ import annotations
 
+from sessionplatform.procs import probe as procs_probe  # never os.kill(pid, 0): CTRL_C_EVENT on Windows
 import fcntl
 import json
 import os
@@ -58,7 +59,7 @@ def _until(pred, timeout: float, step: float = 0.05):
 
 def _gone(pid: int) -> bool:
     try:
-        os.kill(pid, 0)
+        procs_probe(pid)
     except ProcessLookupError:
         return True
     except PermissionError:

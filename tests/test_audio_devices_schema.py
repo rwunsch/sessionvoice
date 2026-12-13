@@ -7,6 +7,7 @@ never ~/.cache/ears/run, never the live devices.json, never a running input-watc
 binary tests use --fixture (no Core Audio at all) except the one --once read, which is a
 single read-only Core Audio read that changes nothing.
 """
+from sessionplatform.procs import probe as procs_probe  # never os.kill(pid, 0): CTRL_C_EVENT on Windows
 import json
 import os
 import re
@@ -182,7 +183,7 @@ def a_dead_pid():
     p = subprocess.Popen(["/usr/bin/true"])
     p.wait()
     try:
-        os.kill(p.pid, 0)
+        procs_probe(p.pid)
     except ProcessLookupError:
         return p.pid
     pytest.skip(f"pid {p.pid} was reused at once")
