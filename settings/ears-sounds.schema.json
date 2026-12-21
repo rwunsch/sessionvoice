@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ears-sounds.schema.json",
   "title": "Sounds",
-  "description": "Which ears events make a sound, and where they play: ~/.sessionkit/voice/settings/ears-sounds.json. Reread live by ears-sounds (ears keeper/ears-sounds.py); no restart. Drawn by Settings; `ears services install` writes this copy as .ears-sounds.schema.json (a dot schema beside each file).",
+  "description": "Which ears events make a sound, where they play, and the dot on the screen: ~/.sessionkit/voice/settings/ears-sounds.json. Reread live by ears-sounds (ears keeper/ears-sounds.py); no restart. Drawn by Settings; `ears services install` writes this copy as .ears-sounds.schema.json (a dot schema beside each file).",
   "type": "object",
   "properties": {
     "$schema": {
@@ -234,6 +234,12 @@
     "pair": {
       "title": "Follow the mic",
       "description": "The speaker that goes with the mic in use.",
+      "type": "boolean",
+      "default": false
+    },
+    "dot": {
+      "title": "Dot on the screen",
+      "description": "A small dot, with or without the sounds: green while the ears listen, blinking while they hear you, blue while a line is spoken, grey when they are off. Drag it anywhere.",
       "type": "boolean",
       "default": false
     }

@@ -321,6 +321,24 @@ a seat called by name.
   `--stop-file ~/.sessionkit/voice/STOP-ears-sounds`: create that file and
   it exits and stays down until the next install. Its output goes to
   `ears-sounds.log` beside the other agents' logs.
+- **The dot:** `"dot": true` in the same file shows a small dot on the screen,
+  as an alternative to the ticks or beside them. It is off by default, and
+  switching it needs no restart.
+  - Grey: no sound reaches the ears (listening is off, or the mic gives only
+    silence). Small dim green: they are. Blinking
+    green: they hear speech. Blue: a line is being spoken;
+    music does not count.
+  - It follows the room's microphone, not a call's.
+  - It starts at the top right of the main screen. Drag it anywhere; it keeps
+    its place in `ears-dot.position` in voice's state root.
+  - `keeper/ears_dot.py` builds the window from `keeper/ears-dot.swift` the
+    first time, which needs Apple's Command Line Tools
+    (`xcode-select --install`). Without them there is no dot, and
+    `ears-sounds.log` says so. `EARS_DOT_BIN` names another program to run
+    in its place.
+  - On Windows, and in WSL, the window is `keeper/ears-dot.ps1`, run by
+    Windows' own PowerShell: nothing to build or install. Other Linux systems
+    have no dot yet, and `ears-sounds.log` says so.
 
 ## The mouth
 

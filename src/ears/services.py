@@ -418,15 +418,17 @@ def mail_script() -> Path:
     return found
 
 
-#: what each sounds job runs: its script, and what that script imports from beside itself
-SOUNDS_FILES = {"ears-sounds": ("ears-sounds.py", "held_stream.py"), "mouth-sounds": ("mouth-sounds.py",)}
+#: what each sounds job runs: its script, and what that script needs beside itself
+SOUNDS_FILES = {"ears-sounds": ("ears-sounds.py", "held_stream.py", "ears_dot.py", "ears-dot.swift", "ears-dot.ps1"),
+                "mouth-sounds": ("mouth-sounds.py",)}
 
 
 def sounds_script(job: str) -> Path:
     """The watcher the sounds job JOB runs (keeper/ears-sounds.py, keeper/mouth-sounds.py),
     found as keeper_script() finds the keeper: the checkout's keeper/, else the wheel's
     ears/_keeper/ copy. Each file it imports from beside itself must be there too (ears-sounds:
-    held_stream.py), or the job dies on import. Any one missing: NoSounds, and install refuses."""
+    held_stream.py, ears_dot.py and the dot's source), or the job dies on import. Any one
+    missing: NoSounds, and install refuses."""
     script, *beside = SOUNDS_FILES[job]
     found = _keeper_file(script, NoSounds)
     for name in beside:

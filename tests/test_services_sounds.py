@@ -206,13 +206,13 @@ def test_template_parity(snd, job):
 @pytest.mark.parametrize("script", ["ears-sounds.py", "mouth-sounds.py"])
 def test_every_module_a_sounds_script_imports_from_beside_itself_ships(script):
     """A module the script imports that lives in keeper/ must ship in ears/_keeper/ (from a
-    wheel the script's dir is the only place it looks): held_stream.py for ears-sounds."""
+    wheel the script's dir is the only place it looks): held_stream.py and ears_dot.py for ears-sounds."""
     tree = ast.parse((REPO / "keeper" / script).read_text())
     mods = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     mods |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
     beside = {m for m in mods if (REPO / "keeper" / f"{m}.py").is_file()}
     if script == "ears-sounds.py":
-        assert beside == {"held_stream"}
+        assert beside == {"held_stream", "ears_dot"}
     for m in beside:
         assert (files("ears") / "_keeper" / f"{m}.py").is_file(), m
         assert f"{m}.py" in services.SOUNDS_FILES[script.removesuffix(".py")]

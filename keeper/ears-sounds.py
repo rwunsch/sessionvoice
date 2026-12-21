@@ -16,7 +16,11 @@ listen-started, listen-stopped).
 SETTINGS, ears-sounds.json beside this file (--settings), reread live on
 every change: per-service notification settings, switch a sound
 on or off with no restart. Keys: `sounds` {kind: {on, freq, ms, volume}},
-`to` [outputs], `pair` bool.
+`to` [outputs], `pair` bool, `dot` bool.
+
+THE DOT (`dot`, off by default): the same news with no sound, a small dot on the
+screen (ears_dot.py). It is its own switch: `allow` and the global one mute
+sounds, not the dot.
 
 WHERE it plays (the default output, unless it is told to go to
 certain devices when they are
@@ -67,7 +71,8 @@ from pathlib import Path
 import numpy as np
 import sounddevice as sd
 
-from held_stream import HeldStream   # beside this file (the script's dir is on sys.path)
+from ears_dot import Dot             # beside this file (the script's dir is on sys.path)
+from held_stream import HeldStream   # and this one
 
 #: The voice settings folder under $HOME: a copy of ears.home.SETTINGS (keeper/ imports
 #: nothing from src/; tests/test_settings_dir.py holds every copy to it).
@@ -369,11 +374,20 @@ if a.test:
     sys.exit(0)
 
 
+dot = Dot(voice_state_dir)
+
+
+def dot_tick() -> None:
+    dot.tick(settings().get("dot") is True)
+
+
 def open_today(at_end: bool):
     p = LOGDIR / f"heard_{date.today():%Y-%m-%d}.jsonl"
     while not p.exists():
         if os.path.exists(a.stop_file):
+            dot.close()
             sys.exit(0)
+        dot_tick()   # no log yet today: grey
         time.sleep(1)
     f = open(p)
     if at_end:
@@ -390,16 +404,19 @@ def sounds_on() -> bool:
 
 settings()
 path, f = open_today(at_end=True)
+dot.state.catch_up(path, time.monotonic())
 fails = 0
 idle_check = 0.0
 print(f"ears-sounds: following {path}, settings {a.settings}, sound-log {a.sound_log}, "
       f"stop-file {a.stop_file}, outputs {outputs()}", flush=True)
 while True:
     if os.path.exists(a.stop_file):
+        dot.close()
         held.drain()
         held.close()
         print(f"ears-sounds: stop file seen, exiting (streams opened: {held.opens})", flush=True)
         sys.exit(0)
+    dot_tick()
     line = f.readline()
     if not line:
         if held.stream is not None and time.monotonic() - idle_check > 1:
@@ -419,6 +436,7 @@ while True:
         e = json.loads(line)
     except ValueError:
         continue
+    dot.state.feed(e, time.monotonic())
     k = kind_of(e)
     snd = settings().get("sounds", {}).get(k)
     if not snd or not snd.get("on") or settings().get("allow") is False or not global_allow():
@@ -445,4 +463,5 @@ while True:
     if fails >= MAX_FAILS:
         print(f"ears-sounds: {fails} sounds failed in a row, even after rescans - exiting 1 "
               "so launchd starts a fresh process", flush=True)
+        dot.close()
         sys.exit(1)
