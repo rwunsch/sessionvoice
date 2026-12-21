@@ -325,7 +325,8 @@ a seat called by name.
   as an alternative to the ticks or beside them. It is off by default, and
   switching it needs no restart.
   - Grey: no sound reaches the ears (listening is off, or the mic gives only
-    silence). Small dim green: they are. Blinking
+    silence). When listening starts it stays grey until the first sound arrives,
+    with a working mic up to about 15 s. Small dim green: sound arrives. Blinking
     green: they hear speech. Blue: a line is being spoken;
     music does not count.
   - It follows the room's microphone, not a call's.

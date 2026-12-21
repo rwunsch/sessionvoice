@@ -55,16 +55,14 @@ class DotState:
             self.lines.pop(str(e.get("utt")), None)
         elif e.get("source") != "mic":      # a call's ears say nothing about this Mac's mic
             return
-        elif kind == "event" and event == "listen-stopped":
-            self.alive = self.heard = None
+        elif kind == "event" and event in ("listen-stopped", "listen-started"):
+            self.alive = self.heard = None   # a start proves nothing yet: grey until sound arrives
         elif kind == "event" and event in ("ears-deaf", "ears-hearing"):
             if str(e.get("text")).startswith("room:"):   # `speakers:` is who spoke, not whether
                 self.deaf = event == "ears-deaf"
         elif kind == "event" and event == "heartbeat":
             if e.get("peak") is None or e["peak"] > SILENT_PEAK:   # a muted mic, or one not allowed
                 self.alive = now
-        elif kind == "event" and event == "listen-started":
-            self.alive = now
         elif kind == "event" and event == "vad":
             self.alive, self.heard = now, now if e.get("speech") else None
         elif kind == "partial":

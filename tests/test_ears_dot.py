@@ -26,6 +26,7 @@ MIC = {"source": "mic"}
 BEAT = {"kind": "event", "event": "heartbeat", **MIC}
 SPEECH = {"kind": "event", "event": "vad", "speech": True, **MIC}
 DEAF = {"kind": "event", "event": "ears-deaf", **MIC}
+START = {"kind": "event", "event": "listen-started", **MIC}
 QUIET = {"kind": "event", "event": "vad", "speech": False, **MIC}
 
 
@@ -42,6 +43,11 @@ def word(*fed, at):
     ([(0, BEAT)], ears_dot.ALIVE_S - 1, "listening"),
     ([(0, BEAT)], ears_dot.ALIVE_S, "off"),                                # the capture died
     ([(0, BEAT), (5, {"kind": "event", "event": "listen-stopped", **MIC})], 5, "off"),
+    ([(0, START)], 1, "off"),                                              # a start is no sound yet
+    ([(0, START), (15, {**BEAT, "peak": 1})], 16, "off"),
+    ([(0, START), (15, BEAT)], 16, "listening"),
+    ([(0, START), (2, SPEECH)], 3, "hearing"),
+    ([(0, BEAT), (5, START)], 6, "off"),                                   # the old capture's sound is no proof
     ([(0, SPEECH)], 1, "hearing"),
     ([(0, SPEECH), (2, QUIET)], 2, "listening"),
     ([(0, SPEECH), (4, {"kind": "partial", **MIC})], 9, "hearing"),        # a partial renews it
