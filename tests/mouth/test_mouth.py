@@ -262,10 +262,11 @@ class PullingSd(FakeSd):
         self.stall_at_s = None
         self.streams = []
 
-    def OutputStream(self, *, device, samplerate, channels, dtype, callback):
+    def OutputStream(self, *, device, samplerate, channels, dtype, callback, **kw):
         import numpy as np
 
         fake = self
+        fake.asked = kw
 
         class S:
             latency = 0.01
@@ -312,6 +313,8 @@ def test_a_healthy_device_counts_what_it_pulled(box, fake_device):
     said = [r for r in lines(box.logs) if r["kind"] == "said"][0]
     assert (said["utt"], said["reason"], said["device"]) == (item["utt"], "done", "MacBook Pro Speakers")
     assert said["played_s"] == pytest.approx(said["dur_s"], abs=0.06)
+    # the device asks for 50 ms at a time and holds 0.1 s: smaller blocks go silent when Python is busy
+    assert fake_device.asked == {"blocksize": 1200, "latency": 0.1}
 
 
 def test_a_device_that_stops_pulling_is_lost_not_a_hang(box, fake_device):

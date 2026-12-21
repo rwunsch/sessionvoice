@@ -246,6 +246,12 @@ def resolve_input_device_name(device: Optional[int | str] = None) -> str:
     return resolve_input_device(device)[1]
 
 
+#: How much audio the mic's callback takes at once. It is Python, so it waits for the interpreter
+#: lock, and audio it is late for is lost with no overflow flagged. At one frame (30 ms) a busy
+#: process lost 0.5 s in 3; at 100 ms almost none, for about 25 ms more delay (a Mac, 2026-12).
+MIC_BLOCK_MS = 100
+
+
 class MicSource:
     """The microphone, through ``sounddevice``; input only, never output.
 
@@ -276,7 +282,7 @@ class MicSource:
         self._q: "queue.Queue[np.ndarray]" = queue.Queue()
         self._stream = None
         self._rate = SAMPLE_RATE
-        self._block_s = FRAME_S     # one queue item: a callback block, whatever its length
+        self._block_s = MIC_BLOCK_MS / 1000     # one queue item: a callback block, whatever its length
         self._closed = False
 
     def _open(self) -> None:
@@ -292,7 +298,7 @@ class MicSource:
         last_exc: Optional[Exception] = None
         default_rate = int(sd.query_devices(self._device_arg, kind="input")["default_samplerate"])
         for rate in (SAMPLE_RATE, default_rate):
-            blocksize = int(rate * FRAME_MS / 1000)
+            blocksize = int(rate * MIC_BLOCK_MS / 1000)
             self._block_s = blocksize / rate
             self._rate, self._tally = rate, None  # each try counts its own blocks, at its own rate
             try:

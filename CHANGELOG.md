@@ -34,6 +34,14 @@ All notable changes to sessionvoice are documented here. The format is
   `renameat2(RENAME_EXCHANGE)`, as macOS does with `renamex_np`, and its volume
   check reads the file system type (ext2/3/4, xfs, btrfs, tmpfs, f2fs, overlayfs,
   bcachefs take the exchange). Before, every run on Linux refused at that check.
+### Fixed: sound lost while Python is busy
+
+- The mouth's output and the ears' mic take audio in larger blocks: 50 ms, held
+  0.1 s ahead, for a line, and 100 ms for the mic. Both hand audio over in a
+  Python callback, and one that waited for the interpreter lock was skipped by
+  the system with no overflow flagged: a line cut out, or a word never reached
+  the transcriber. A line now starts, and a duck or cut is heard, about 0.1 s
+  later than before; the mic is about 25 ms later.
 
 ## [0.4.0] - 2026-11-16
 
