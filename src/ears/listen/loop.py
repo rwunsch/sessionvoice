@@ -56,7 +56,8 @@ the record's stream time) and ``lag_s`` (how late it was written). A heartbeat
 adds ``stt_backlog_s``, the age of the oldest chunk still waiting on the STT (in
 chunk mode partials can lag while the frame loop, and so the heartbeat, is on
 time), and the mic's ``input_overflows`` (dropped audio makes ``lag_s`` read
-large). A source that is not real time (an unpaced ``file:``) gets none of them:
+large), ``input_missing_s`` (audio that never arrived, flagged or not) and
+``input_queued_s`` (audio waiting for this loop). A source that is not real time (an unpaced ``file:``) gets none of them:
 its stream time is not wall time.
 
 When a partial's ``lag_s``, or a heartbeat's ``lag_s`` or ``stt_backlog_s``, goes
@@ -350,7 +351,8 @@ class _Capture:
 
     def _backlog_fields(self) -> dict:
         """A heartbeat's view of what its own ``lag_s`` cannot see: the oldest chunk still
-        waiting on the STT (``stt_backlog_s``, 0 with none), and the mic's dropped blocks."""
+        waiting on the STT (``stt_backlog_s``, 0 with none), the mic's dropped blocks, and its
+        audio that never arrived or still waits for this loop."""
         out: dict = {}
         if self._wall0 is not None:
             oldest = self._pending[0][1].t1 if self._pending else None
@@ -358,6 +360,10 @@ class _Capture:
         overflows = getattr(self.source, "input_overflows", None)
         if overflows is not None:
             out["input_overflows"] = int(overflows)
+        for name in ("input_missing_s", "input_queued_s"):
+            seconds = getattr(self.source, name, None)
+            if seconds is not None:
+                out[name] = _r(seconds)
         return out
 
     def _lag_said(self, said: Optional[tuple[str, dict]]) -> None:

@@ -68,7 +68,9 @@ woken by mail. Code: `src/ears/`, `keeper/`, `bin/`.
   call, a partial, turn, voice edge or heartbeat also carries `audio_ts`,
   when its audio ended, and `lag_s`, how late it was written. A heartbeat
   adds `stt_backlog_s`, the age of the oldest chunk still waiting on the
-  speech to text, and the mic's `input_overflows`. A recogniser that falls
+  speech to text, and the mic's `input_overflows`, `input_missing_s` (audio
+  that never arrived) and `input_queued_s` (audio waiting for the capture).
+  A recogniser that falls
   behind shows there (`src/ears/lag.py`), and when a partial or heartbeat
   is over 2 s late (`$EARS_LAG_WARN_S`) the capture writes one
   `recogniser-lag` event for the episode. [logs.md](logs.md) gives each

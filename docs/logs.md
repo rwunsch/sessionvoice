@@ -187,7 +187,7 @@ mic, a call, or a paced `file:`) the capture stamps each `partial`,
   minus `audio_ts`. A `turn`'s includes the detector's wait for silence
   after the last word, so read lag from partials and heartbeats.
 
-A heartbeat also carries two fields its own `lag_s` cannot show
+A heartbeat also carries fields its own `lag_s` cannot show
 (`loop.py:332-342`):
 
 - `stt_backlog_s`: the age of the oldest chunk still waiting on the speech
@@ -197,6 +197,16 @@ A heartbeat also carries two fields its own `lag_s` cannot show
   dropped since the capture started (`src/ears/listen/sources.py:248`).
   Dropped audio does not advance stream time, so after a drop `audio_ts`
   reads early and `lag_s` reads large.
+- `input_missing_s`: on the mic, how many seconds of audio should have
+  arrived since the first block and did not, whether or not the device
+  reported an overflow. Late audio counts until it comes, so one high
+  reading can be a stall: audio is lost when the readings stay up. It uses
+  the monotonic clock, so a change of the wall clock moves `lag_s` and not
+  this. The device's clock can differ slightly from the computer's, so over
+  hours it can also drift a little, up or down.
+- `input_queued_s`: on the mic, how many seconds of audio have arrived and
+  wait for the capture to read them. It grows when the capture falls behind,
+  and falls again when it catches up.
 
 An unpaced `file:` source (`ears capture --no-pace`) runs faster
 than the wall clock, so its lines carry none of these fields, nor do lines
@@ -402,7 +412,8 @@ The capture writes these (`src/ears/listen/loop.py`):
   restarted keeper restarts, once, a capture whose stamp is not the one it
   would start. A reader that does not know it ignores it.
   On a real-time source it adds `audio_ts`, `lag_s` and `stt_backlog_s`,
-  and on the mic `input_overflows`.
+  and on the mic `input_overflows`, `input_missing_s` and
+  `input_queued_s`.
 - `vad` (`loop.py:739`): a voice onset (`speech: true`) or offset
   (`speech: false`) at `at`, with `stream_s` and `by` (the detector), and
   `audio_ts` and `lag_s` on a real-time source. The mouth ducks on an

@@ -10,6 +10,14 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+### Added: the heartbeat says when microphone audio went missing
+
+- On the mic, a `heartbeat` line carries `input_missing_s`, the seconds of audio
+  that should have arrived and did not, and `input_queued_s`, the seconds that
+  arrived and wait for the capture. Before, audio lost without an overflow from
+  the device showed only as a growing `lag_s`, which a slow capture shows too
+  ([docs/logs.md](docs/logs.md)).
+
 ### Added: `ears services` on Linux, as systemd user units
 
 - On Linux with systemd running, `ears services install`, `uninstall` and

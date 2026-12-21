@@ -194,6 +194,95 @@ def test_the_mic_counts_input_overflows(monkeypatch):
     assert mic._q.qsize() == 3  # a dropped block's neighbours are still delivered
 
 
+def _mic_on_a_clock(monkeypatch, *, refuses=()):
+    """A MicSource on a fake device and a hand-set monotonic clock. Returns the mic, the clock
+    ({"t": seconds}) and ``feed(at, n)``: n 30 ms blocks arriving at time AT."""
+    import numpy as np
+    clock, seen = {"t": 100.0}, {}
+
+    class Stream:
+        def __init__(self, **kw):
+            seen.update(kw)
+
+        def start(self):
+            if seen["samplerate"] in refuses:
+                feed(clock["t"], 1)  # a block may arrive before the open fails
+                raise RuntimeError("rate refused")
+
+    fake = SimpleNamespace(query_devices=lambda *a, **k: {"default_samplerate": 48000}, InputStream=Stream)
+    monkeypatch.setattr(sources, "_sd", lambda: fake)
+    monkeypatch.setattr(sources, "resolve_input_device", lambda device=None: (None, "fake mic"))
+    mic = sources.MicSource(clock=lambda: clock["t"])
+
+    def feed(at, n=1):
+        clock["t"] = at
+        for _ in range(n):
+            seen["callback"](np.zeros((seen["blocksize"], 1), dtype=np.int16), seen["blocksize"], None, None)
+
+    return mic, clock, feed
+
+
+def test_the_mic_measures_audio_that_never_arrived_and_was_not_flagged(monkeypatch):
+    mic, _clock, feed = _mic_on_a_clock(monkeypatch)
+    assert mic.input_missing_s is None  # nothing heard yet: no reading, not 0
+    mic._open()
+    for i in range(1, 101):
+        feed(100.0 + i * 0.03)
+    assert mic.input_missing_s == pytest.approx(0.0, abs=1e-6)
+    for i in range(1, 101):  # 0.9 s of audio is gone; the blocks after it come on time
+        feed(103.9 + i * 0.03)
+    assert mic.input_missing_s == pytest.approx(0.9, abs=1e-6)
+    assert mic.input_overflows == 0
+
+
+def test_audio_that_only_comes_late_is_not_missing(monkeypatch):
+    mic, _clock, feed = _mic_on_a_clock(monkeypatch)
+    mic._open()
+    feed(100.03)
+    feed(105.03)
+    assert mic.input_missing_s == pytest.approx(4.97, abs=1e-6)  # a reading taken mid-stall is large
+    feed(105.03, 166)  # the rest of the 5 s, all at once
+    assert mic.input_missing_s == pytest.approx(0.0, abs=0.03)
+
+
+def test_the_mic_says_how_much_audio_waits_for_the_frame_loop(monkeypatch):
+    mic, _clock, feed = _mic_on_a_clock(monkeypatch)
+    mic._open()
+    feed(100.0, 10)
+    assert mic.input_queued_s == pytest.approx(0.3)
+    assert mic.input_missing_s <= 0.0  # it arrived: queued audio is not missing audio
+    for _ in range(10):
+        mic._q.get_nowait()
+    assert mic.input_queued_s == 0.0
+
+
+def test_the_second_rate_starts_its_own_count(monkeypatch):
+    """The device refuses 16 kHz after a block of it: that block counts for nothing."""
+    mic, _clock, feed = _mic_on_a_clock(monkeypatch, refuses=(sources.SAMPLE_RATE,))
+    mic._open()
+    assert mic._rate == 48000
+    feed(200.0)
+    feed(200.03)
+    assert mic.input_missing_s == pytest.approx(0.0, abs=1e-6)
+
+
+def test_the_heartbeat_carries_missing_and_queued_audio():
+    src = SimpleNamespace(name="mic", device="d", realtime=True, input_overflows=0,
+                          input_missing_s=1.23456, input_queued_s=0.06)
+    cap = _bare_capture(src, clock=lambda: BASE)
+    cap._wall0 = BASE
+    got = cap._backlog_fields()
+    assert got["input_missing_s"] == 1.235 and got["input_queued_s"] == 0.06
+
+
+def test_a_mic_that_has_heard_nothing_leaves_the_field_out():
+    src = SimpleNamespace(name="mic", device="d", realtime=True, input_overflows=0,
+                          input_missing_s=None, input_queued_s=0.0)
+    cap = _bare_capture(src, clock=lambda: BASE)
+    cap._wall0 = BASE
+    assert "input_missing_s" not in cap._backlog_fields()
+
+
 # -- the reader: old records degrade safely -------------------------------------
 
 

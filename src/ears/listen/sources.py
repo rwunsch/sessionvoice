@@ -23,7 +23,7 @@ import threading
 import time
 import wave
 from pathlib import Path
-from typing import Iterator, Optional, Protocol
+from typing import Callable, Iterator, Optional, Protocol
 
 import numpy as np
 
@@ -259,7 +259,7 @@ class MicSource:
     realtime = True  # stream time is wall time: the capture stamps audio_ts
 
     def __init__(self, device: Optional[int | str] = None, *, stall_s: float = 5.0,
-                 close_wait_s: float = CLOSE_WAIT_S) -> None:
+                 close_wait_s: float = CLOSE_WAIT_S, clock: Callable[[], float] = time.monotonic) -> None:
         self._device_arg, self.device = resolve_input_device(device)
         self.stall_s = stall_s
         self.close_wait_s = close_wait_s
@@ -268,6 +268,11 @@ class MicSource:
         # not advance stream time, so after one every audio_ts reads early: the capture puts the
         # count on each heartbeat, so the lag it shows can be distrusted.
         self.input_overflows = 0
+        # Audio can also be lost before PortAudio, with no overflow flagged. So the callback
+        # compares what arrived with the time that passed: (first block's end, latest block's
+        # end, samples since the first). One tuple, replaced whole: read from another thread.
+        self._clock = clock
+        self._tally: Optional[tuple[float, float, int]] = None
         self._q: "queue.Queue[np.ndarray]" = queue.Queue()
         self._stream = None
         self._rate = SAMPLE_RATE
@@ -277,6 +282,8 @@ class MicSource:
         sd = _sd()
 
         def callback(indata, frames, time_info, status):  # noqa: ARG001
+            now, tally = self._clock(), self._tally
+            self._tally = (now, now, 0) if tally is None else (tally[0], now, tally[2] + len(indata))
             if status and status.input_overflow:
                 self.input_overflows += 1
             self._q.put(indata[:, 0].copy())
@@ -284,6 +291,7 @@ class MicSource:
         last_exc: Optional[Exception] = None
         default_rate = int(sd.query_devices(self._device_arg, kind="input")["default_samplerate"])
         for rate in (SAMPLE_RATE, default_rate):
+            self._rate, self._tally = rate, None  # each try counts its own blocks, at its own rate
             try:
                 self._stream = sd.InputStream(
                     samplerate=rate,
@@ -294,11 +302,24 @@ class MicSource:
                     callback=callback,
                 )
                 self._stream.start()
-                self._rate = rate
                 return
             except Exception as exc:
                 last_exc = exc
         raise SourceError(f"cannot open input device {self.device!r}: {last_exc}")
+
+    @property
+    def input_missing_s(self) -> Optional[float]:
+        """Seconds of audio that should have arrived by the latest block and did not; None
+        before the first block. Late audio counts until it comes, so one reading may be
+        high: audio is lost when the readings stay up. The clock is monotonic, so a change
+        of the wall clock (which moves ``lag_s``) does not show here."""
+        tally = self._tally
+        return None if tally is None else (tally[1] - tally[0]) - tally[2] / self._rate
+
+    @property
+    def input_queued_s(self) -> float:
+        """Seconds of audio that arrived and wait for the frame loop: late, not missing."""
+        return self._q.qsize() * FRAME_S
 
     def frames(self) -> Iterator[np.ndarray]:
         self._open()
