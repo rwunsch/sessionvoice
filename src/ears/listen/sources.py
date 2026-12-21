@@ -276,6 +276,7 @@ class MicSource:
         self._q: "queue.Queue[np.ndarray]" = queue.Queue()
         self._stream = None
         self._rate = SAMPLE_RATE
+        self._block_s = FRAME_S     # one queue item: a callback block, whatever its length
         self._closed = False
 
     def _open(self) -> None:
@@ -291,13 +292,15 @@ class MicSource:
         last_exc: Optional[Exception] = None
         default_rate = int(sd.query_devices(self._device_arg, kind="input")["default_samplerate"])
         for rate in (SAMPLE_RATE, default_rate):
+            blocksize = int(rate * FRAME_MS / 1000)
+            self._block_s = blocksize / rate
             self._rate, self._tally = rate, None  # each try counts its own blocks, at its own rate
             try:
                 self._stream = sd.InputStream(
                     samplerate=rate,
                     channels=1,
                     dtype="int16",
-                    blocksize=int(rate * FRAME_MS / 1000),
+                    blocksize=blocksize,
                     device=self._device_arg,
                     callback=callback,
                 )
@@ -319,7 +322,7 @@ class MicSource:
     @property
     def input_queued_s(self) -> float:
         """Seconds of audio that arrived and wait for the frame loop: late, not missing."""
-        return self._q.qsize() * FRAME_S
+        return self._q.qsize() * self._block_s
 
     def frames(self) -> Iterator[np.ndarray]:
         self._open()
