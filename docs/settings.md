@@ -191,7 +191,8 @@ notices resolve to, and which layer set each one.
 
 ## ears-sounds.json
 
-Which of the ears' events make a sound, and where it plays.
+Which of the ears' events make a sound, where it plays, and the dot on the
+screen.
 
 | Key | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -199,6 +200,7 @@ Which of the ears' events make a sound, and where it plays.
 | `sounds` | object: one entry per kind | none | Each kind's sound: `{"on": ..., "freq": ..., "ms": ..., "volume": ...}`. |
 | `to` | list of output names | `[]` | Outputs in order of preference; the first one present wins. Empty: the Mac's default output. |
 | `pair` | boolean | `false` | On: the sound plays on the output that goes with the mic in use, and a call's sound is mixed into that call. |
+| `dot` | boolean | `false` | On: a small dot on the screen shows what the ears are doing, with or without the sounds. |
 
 Each entry in `sounds`:
 
@@ -218,6 +220,8 @@ Each entry in `sounds`:
   kind, that kind is silent.
 - **The global switch.** `allow` set to `false` in
   `~/.settings/notifications/global.json` silences these sounds as well.
+- **The dot** has its own switch: neither `allow` nor the global switch hides
+  it. [Ears sounds][ears-sounds-dot] says what its colors mean.
 
 ## mouth.json
 
@@ -297,6 +301,7 @@ hint for a settings screen, and in these cases the code does not apply it.
   `whisper-1`, except on `http://127.0.0.1:8890/v1`, where it asks for
   Parakeet.
 
+[ears-sounds-dot]: configuration.md#ears-sounds
 [kit]: https://github.com/sessionkit/sessionkit/blob/HEAD/docs/settings.md
 [kit-cascade]: https://github.com/sessionkit/sessionkit/blob/HEAD/docs/settings.md#the-cascade
 [configuration]: configuration.md

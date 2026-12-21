@@ -10,6 +10,16 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+### Added: a dot on the screen that shows the ears are listening
+
+- `"dot": true` in `ears-sounds.json` shows a small dot, as a silent
+  alternative to the ears' ticks or beside them: grey when no sound reaches
+  the ears, dim green when they are, blinking green while they hear speech,
+  blue while a line is spoken. Off by default; switching it needs no restart.
+  Drag it anywhere and it keeps its place. It is built on the Mac the first
+  time, which needs Apple's Command Line Tools; without them the sounds play
+  as before and the log says why there is no dot.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added: Talk has its own icon

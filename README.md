@@ -90,7 +90,9 @@ pair of ears on a Mac (depth in [docs/architecture.md](docs/architecture.md)):
   `ears services install` loads both, from an installed package or a
   checkout. From the first turn the ears' turn and partial ticks are on
   (Settings turns them off), and so are the mouth's five cues
-  (`mouth-sounds.json` in the settings folder turns each off).
+  (`mouth-sounds.json` in the settings folder turns each off). `"dot": true` in
+  `ears-sounds.json` shows a dot on the screen as well as, or instead of, the
+  ears' ticks.
 - **Turn mail** (`keeper/ears-mail.py`, launchd `dev.sessionkit.voice.ears-mail`):
   mails each of the user's finished turns To and From
   `heard+room@<host>`, whatever input device the capture is following, with
@@ -207,7 +209,7 @@ Three JSON settings files, each reread with no restart:
 - **The ears:** `~/.sessionkit/voice/settings/ears.json` (or `$EARS_CONF`): listening
   on or off, the input, the speech-to-text engine, and recording.
 - **The sounds:** `~/.sessionkit/voice/settings/ears-sounds.json`: which events make a
-  sound, and where it plays.
+  sound, where it plays, and the dot on the screen.
 - **The mouth:** `~/.sessionkit/voice/settings/mouth.json` (or `$MOUTH_SETTINGS`): the
   output, the voice, the levels and barge-in. For a line's voice and
   levels, the mouth also reads the agent, seat and session layers; the ears
