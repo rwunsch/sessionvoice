@@ -45,7 +45,7 @@ class GappySd(PullingSd):
     def gap(self, s: float) -> None:
         self._gap = s
 
-    def OutputStream(self, *, device, samplerate, channels, dtype, callback):
+    def OutputStream(self, *, device, samplerate, channels, dtype, callback, **kw):
         fake = self
 
         class S:
@@ -160,7 +160,7 @@ def test_a_slow_synthesis_is_an_underrun_not_a_device_gap(box, fake_device, monk
 class StillSd(FakeSd):
     """A stream that never runs: the test calls the callback by hand."""
 
-    def OutputStream(self, *, device, samplerate, channels, dtype, callback):
+    def OutputStream(self, *, device, samplerate, channels, dtype, callback, **kw):
         return type("S", (), {"latency": 0.01, "start": lambda s: None,
                               "abort": lambda s: None, "close": lambda s: None})()
 

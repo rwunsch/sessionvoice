@@ -217,6 +217,12 @@ def resolve_input_device_name(device: Optional[int | str] = None) -> str:
     return resolve_input_device(device)[1]
 
 
+#: How much audio the mic's callback takes at once. It is Python, so it waits for the interpreter
+#: lock, and audio it is late for is lost with no overflow flagged. At one frame (30 ms) a busy
+#: process lost 0.5 s in 3; at 100 ms almost none, for about 25 ms more delay (a Mac, 2026-12).
+MIC_BLOCK_MS = 100
+
+
 class MicSource:
     """The microphone, through ``sounddevice``; input only, never output.
 
@@ -260,7 +266,7 @@ class MicSource:
                     samplerate=rate,
                     channels=1,
                     dtype="int16",
-                    blocksize=int(rate * FRAME_MS / 1000),
+                    blocksize=int(rate * MIC_BLOCK_MS / 1000),
                     device=self._device_arg,
                     callback=callback,
                 )

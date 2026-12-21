@@ -419,6 +419,7 @@ def test_mic_source_names_the_device_and_yields_16k_frames(fake_sd):
     got = [next(frames) for _ in range(3)]
     assert all(f.shape == (FRAME_SAMPLES,) and f.dtype == np.int16 for f in got)
     assert fake_sd.opened[0]["samplerate"] == SAMPLE_RATE and fake_sd.opened[0]["channels"] == 1
+    assert fake_sd.opened[0]["blocksize"] == SAMPLE_RATE // 10  # 100 ms: smaller ones are lost when Python is busy
     mic.close()
     # EARS-359: abort, never stop (no drain on an input, and stop can hang in PortAudio)
     assert fake_sd.calls == ["abort", "close"] and not fake_sd.stopped and not mic.close_timed_out

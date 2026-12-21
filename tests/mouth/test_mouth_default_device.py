@@ -231,7 +231,7 @@ class FakeSd:
                 {"name": "MacBook Pro Speakers", "max_output_channels": 2}]
         return devs if i is None else devs[i]
 
-    def OutputStream(self, *, device, samplerate, channels, dtype, callback):
+    def OutputStream(self, *, device, samplerate, channels, dtype, callback, **kw):
         import numpy as np
 
         self.opened.append(device)

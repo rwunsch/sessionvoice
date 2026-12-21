@@ -81,7 +81,7 @@ class FakeSd:
     def query_devices(self, i=None):
         return self.devs if i is None else self.devs[i]
 
-    def OutputStream(self, *, device, samplerate, channels, dtype, callback):
+    def OutputStream(self, *, device, samplerate, channels, dtype, callback, **kw):
         have = self.devs[self.default.device[1] if device is None else device]["max_output_channels"]
         if self.refuse or channels > have:
             raise PortAudioError(INVALID_CHANNELS)

@@ -75,7 +75,7 @@ def test_the_line_duck_ramps_down_fast_and_back_up_slowly():
 class ManualSd(FakeSd):
     """A stream that never pulls by itself: the test calls the callback."""
 
-    def OutputStream(self, *, device, samplerate, channels, dtype, callback):
+    def OutputStream(self, *, device, samplerate, channels, dtype, callback, **kw):
         class S:
             latency = 0.0
 

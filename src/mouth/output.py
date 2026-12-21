@@ -212,6 +212,13 @@ class DeviceOut:
     # ``device_gap_s`` totals their lost time (to about one buffer) and
     # ``device_gap_max_s`` is the longest episode, at ~50 ms resolution (not
     # the longest single silence).
+    # What the device asks the callback for, and what it holds beyond that. The callback is
+    # Python: it waits for the interpreter lock, and one that answers late is skipped, with no
+    # flag. Left to PortAudio, a Mac's speakers call 1600 times a second for 15 frames at
+    # 24 kHz, and one busy Python thread was enough to silence nearly all of a line.
+    BLOCK_S = 0.05
+    AHEAD_S = 0.1
+
     GAP_MIN_S = 0.02     # never call less than this a gap, whatever the buffer
 
     # Underruns: silence the device got MID-line because synthesis fell behind
@@ -269,7 +276,8 @@ class DeviceOut:
         self._pos = 0
         self.duck = LineDuck(sample_rate)   # a barge duck, after the queue
         self.stream = sd.OutputStream(device=idx, samplerate=sample_rate, channels=channels,
-                                      dtype="float32", callback=self._callback)
+                                      dtype="float32", callback=self._callback,
+                                      blocksize=round(sample_rate * self.BLOCK_S), latency=self.AHEAD_S)
         _open_streams += 1
         self._counted = True
         try:
