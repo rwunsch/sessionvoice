@@ -219,7 +219,7 @@ def resolve_input_device_name(device: Optional[int | str] = None) -> str:
 
 #: How much audio the mic's callback takes at once. It is Python, so it waits for the interpreter
 #: lock, and audio it is late for is lost with no overflow flagged. At one frame (30 ms) a busy
-#: process lost 0.5 s in 3; at 100 ms almost none, for about 25 ms more delay (a Mac, 2026-12).
+#: process lost 0.5 s in 3; at 100 ms almost none, for about 25 ms more delay (on a Mac).
 MIC_BLOCK_MS = 100
 
 
