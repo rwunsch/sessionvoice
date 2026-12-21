@@ -312,7 +312,7 @@ class MicSource:
         """Seconds of audio that should have arrived by the latest block and did not; None
         before the first block. Late audio counts until it comes, so one reading may be
         high: audio is lost when the readings stay up. The clock is monotonic, so a change
-        of the wall clock (which moves ``lag_s``) does not show here."""
+        of the wall clock or a sleep (both move ``lag_s``) does not show here."""
         tally = self._tally
         return None if tally is None else (tally[1] - tally[0]) - tally[2] / self._rate
 

@@ -201,8 +201,8 @@ A heartbeat also carries fields its own `lag_s` cannot show
   arrived since the first block and did not, whether or not the device
   reported an overflow. Late audio counts until it comes, so one high
   reading can be a stall: audio is lost when the readings stay up. It uses
-  the monotonic clock, so a change of the wall clock moves `lag_s` and not
-  this. The device's clock can differ slightly from the computer's, so over
+  the monotonic clock, so a change of the wall clock, or a computer that
+  slept, moves `lag_s` and not this. The device's clock can differ slightly from the computer's, so over
   hours it can also drift a little, up or down.
 - `input_queued_s`: on the mic, how many seconds of audio have arrived and
   wait for the capture to read them. It grows when the capture falls behind,
