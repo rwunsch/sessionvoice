@@ -53,6 +53,8 @@ def word(*fed, at):
     ([(0, {"kind": "saying", "utt": "a"}), (1, {"kind": "saying", "utt": "b"}),
       (2, {"kind": "said", "utt": "a"})], 3, "speaking"),
     ([(0, BEAT), (15, {**BEAT, "peak": 0}), (30, {**BEAT, "peak": 0}), (45, {**BEAT, "peak": 0})], 46, "off"),
+    ([(0, BEAT), (15, {**BEAT, "peak": 1}), (30, {**BEAT, "peak": 1}), (45, {**BEAT, "peak": 1})], 46, "off"),
+    ([(0, BEAT), (45, {**BEAT, "peak": None})], 46, "listening"),
     ([(0, {**BEAT, "peak": 7})], 1, "listening"),
     ([(0, BEAT), (1, {**DEAF, "text": "room: model: x"}), (2, BEAT)], 3, "off"),
     ([(0, BEAT), (1, {**DEAF, "text": "room: model: x"}),

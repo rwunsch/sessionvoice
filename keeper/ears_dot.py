@@ -4,7 +4,7 @@ ears-sounds.py imports this from beside itself and feeds it the heard log it alr
 `dot` in ears-sounds.json shows it; off (the default) starts nothing. It says one of four things:
 
     off        grey             no sound reaches the ears: no heartbeat for ALIVE_S, only
-                                zeros from the mic, or the keeper says the room is DEAF
+                                silence from the mic, or the keeper says the room is DEAF
     listening  small dim green  the capture is alive
     hearing    blinking green   speech now (the VAD, or a partial)
     speaking   blue             the mouth is saying a line
@@ -27,6 +27,7 @@ from datetime import datetime
 from pathlib import Path
 
 ALIVE_S = 40.0      # a heartbeat comes every 15 s: two missed, and the ears are not listening
+SILENT_PEAK = 2     # of 32768: zeros, or the last bit's noise from a headset that sends nothing
 HEARING_S = 6.0     # a partial comes about every 2 s while someone talks
 SPEAKING_S = 120.0  # a player that died mid-line never writes its `said`
 MAX_FAILS = 3       # in a row, then no dot until it is switched off and on
@@ -60,7 +61,7 @@ class DotState:
             if str(e.get("text")).startswith("room:"):   # `speakers:` is who spoke, not whether
                 self.deaf = event == "ears-deaf"
         elif kind == "event" and event == "heartbeat":
-            if e.get("peak") != 0:          # all zeros: a muted mic, or one not allowed
+            if e.get("peak") is None or e["peak"] > SILENT_PEAK:   # a muted mic, or one not allowed
                 self.alive = now
         elif kind == "event" and event == "listen-started":
             self.alive = now
