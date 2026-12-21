@@ -20,7 +20,7 @@ from ears import services
 
 REPO = Path(__file__).resolve().parents[1]
 SHIPPED = ("ears-keeper.sh", "call-ears", "input-watch.swift", "ears-mail.py",   # ears-mail: EARS-222
-           "ears-sounds.py", "mouth-sounds.py", "held_stream.py", "ears_dot.py", "ears-dot.swift",   # the sounds: EARS-429
+           "ears-sounds.py", "mouth-sounds.py", "held_stream.py", "ears_dot.py", "ears-dot.swift", "ears-dot.ps1",   # the sounds: EARS-429
            "phone_roots.py")                                                      # call sockets: EARS-372
 
 

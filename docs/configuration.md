@@ -336,6 +336,9 @@ a seat called by name.
     (`xcode-select --install`). Without them there is no dot, and
     `ears-sounds.log` says so. `EARS_DOT_BIN` names another program to run
     in its place.
+  - On Windows, and in WSL, the window is `keeper/ears-dot.ps1`, run by
+    Windows' own PowerShell: nothing to build or install. Other Linux systems
+    have no dot yet, and `ears-sounds.log` says so.
 
 ## The mouth
 

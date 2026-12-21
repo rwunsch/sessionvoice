@@ -419,7 +419,7 @@ def mail_script() -> Path:
 
 
 #: what each sounds job runs: its script, and what that script needs beside itself
-SOUNDS_FILES = {"ears-sounds": ("ears-sounds.py", "held_stream.py", "ears_dot.py", "ears-dot.swift"),
+SOUNDS_FILES = {"ears-sounds": ("ears-sounds.py", "held_stream.py", "ears_dot.py", "ears-dot.swift", "ears-dot.ps1"),
                 "mouth-sounds": ("mouth-sounds.py",)}
 
 

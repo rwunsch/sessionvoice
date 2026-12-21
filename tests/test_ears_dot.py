@@ -176,6 +176,7 @@ def test_a_window_that_dies_never_costs_a_sound(dot_rig, tmp_path):
 def _built_dot(tmp_path, monkeypatch, path_dir):
     monkeypatch.delenv("EARS_DOT_BIN", raising=False)
     monkeypatch.setenv("PATH", str(path_dir))
+    monkeypatch.setattr(ears_dot.sys, "platform", "darwin")     # the one system that builds it
     said = []
     d = ears_dot.Dot(lambda: tmp_path / "state", log=lambda m, **_: said.append(m))
     return d, said
@@ -221,3 +222,35 @@ def test_a_failed_build_is_said_once(tmp_path, monkeypatch):
     for _ in range(3):
         d.tick(True)
     assert len(said) == 2                                      # building, failed
+
+
+def _told(monkeypatch, tmp_path, *, system="linux", wsl=False, shell=None):
+    """(the window's command, what the log says) on SYSTEM."""
+    monkeypatch.delenv("EARS_DOT_BIN", raising=False)
+    monkeypatch.setattr(ears_dot.sys, "platform", system)
+    monkeypatch.setattr(ears_dot, "_wsl", lambda: wsl)
+    monkeypatch.setattr(ears_dot, "_powershell", lambda: shell)
+    monkeypatch.setattr(ears_dot, "_windows_path", lambda p: f"W:{p.name}")
+    said = []
+    d = ears_dot.Dot(lambda: tmp_path, log=lambda m, **_: said.append(m))
+    return d._window(tmp_path, tmp_path / "ears-dot.position"), said
+
+
+@pytest.mark.parametrize("system, wsl", [("win32", False), ("linux", True)])
+def test_windows_and_wsl_run_the_powershell_window(monkeypatch, tmp_path, system, wsl):
+    cmd, said = _told(monkeypatch, tmp_path, system=system, wsl=wsl, shell="ps.exe")
+    assert cmd[0] == "ps.exe" and "-STA" in cmd
+    assert cmd[-3:] == ["-File", "W:ears-dot.ps1", "W:ears-dot.position"]
+    assert said == [] and ears_dot.PS1.is_file()
+
+
+@pytest.mark.parametrize("wsl, why", [(True, "powershell.exe"), (False, "no window for this system")])
+def test_no_window_is_one_log_line(monkeypatch, tmp_path, wsl, why):
+    cmd, said = _told(monkeypatch, tmp_path, wsl=wsl)
+    assert cmd is None and len(said) == 1 and why in said[0]
+
+
+def test_both_windows_know_every_word():
+    for src in (ears_dot.SRC, ears_dot.PS1):
+        text = src.read_text(encoding="utf-8")
+        assert all(w in text for w in ("off", "listening", "hearing", "speaking")), src.name

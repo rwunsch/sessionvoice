@@ -72,7 +72,7 @@ where = ["src"]
 # real script: the keeper, its call ears (a child) and the input watcher it
 # builds, and the turn mailer the mail agent runs (stdlib only). The sounds
 # agents' two watchers, held_stream.py and ears_dot.py, which ears-sounds.py imports from beside
-# itself, and ears-dot.swift, the window ears_dot.py builds.
+# itself, and ears-dot.swift and ears-dot.ps1, the windows ears_dot.py runs.
 # phone_roots.py: where a Delta bot keeps its call sockets, imported by call-ears and ears-mail.py.
 # src/ears/_keeper/ holds symlinks into keeper/; the build copies the files.
 # The speaker side-car: run.sh, the side-car, the enrol's cluster-room.py and
@@ -84,7 +84,7 @@ where = ["src"]
 # Apple helper from a source checkout only, and refuses without one.
 ears = ["_keeper/ears-keeper.sh", "_keeper/call-ears", "_keeper/input-watch.swift", "_keeper/ears-mail.py",
         "_keeper/ears-sounds.py", "_keeper/mouth-sounds.py", "_keeper/held_stream.py",
-        "_keeper/ears_dot.py", "_keeper/ears-dot.swift",
+        "_keeper/ears_dot.py", "_keeper/ears-dot.swift", "_keeper/ears-dot.ps1",
         "_keeper/phone_roots.py",
         "_speakers/*", "_speech/*", "_settings/*.schema.json"]
 # The separator's runner and its venv's lock: src/mouth/_separator/ links into separator/ the

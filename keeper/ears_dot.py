@@ -9,16 +9,19 @@ ears-sounds.py imports this from beside itself and feeds it the heard log it alr
     hearing    blinking green   speech now (the VAD, or a partial)
     speaking   blue             the mouth is saying a line
 
-The state is worked out here, where the tests reach it. The window is ears-dot.swift: it draws
-the word it last read on stdin and quits at end of file, so it never outlives ears-sounds.
-It is built once with swiftc, as the keeper builds input-watch. With no Command Line Tools
+The state is worked out here, where the tests reach it. The window draws the word it last read
+on stdin and quits at end of file, so it never outlives ears-sounds. On a Mac it is ears-dot.swift,
+built once with swiftc, as the keeper builds input-watch. On Windows, and in WSL, it is ears-dot.ps1,
+run by Windows' own PowerShell. With no Command Line Tools, no PowerShell, or on another system
 there is no dot, one line in the log says so, and the sounds play on.
 """
 from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +32,8 @@ SPEAKING_S = 120.0  # a player that died mid-line never writes its `said`
 MAX_FAILS = 3       # in a row, then no dot until it is switched off and on
 STEADY_S = 60.0     # a window up this long is no failure, whatever ends it
 SRC = Path(__file__).resolve().parent / "ears-dot.swift"
+PS1 = SRC.with_name("ears-dot.ps1")
+WSL_POWERSHELL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
 
 
 class DotState:
@@ -94,6 +99,26 @@ class DotState:
         if self.heard is not None and now - self.heard < HEARING_S:
             return "hearing"
         return "listening"
+
+
+def _wsl() -> bool:
+    try:
+        return "microsoft" in Path("/proc/sys/kernel/osrelease").read_text().lower()
+    except OSError:
+        return False
+
+
+def _windows_path(p: Path) -> str:
+    """P as Windows' programs name it: in WSL through wslpath, which wants a path that exists."""
+    if sys.platform == "win32":
+        return str(p)
+    r = subprocess.run(["wslpath", "-w", str(p.parent)], capture_output=True, text=True, timeout=5, check=True)
+    return r.stdout.strip().rstrip("\\") + "\\" + p.name
+
+
+def _powershell() -> str | None:
+    """Windows PowerShell 5.1, there on every Windows; a service's PATH may not hold it in WSL."""
+    return shutil.which("powershell.exe") or (WSL_POWERSHELL if os.access(WSL_POWERSHELL, os.X_OK) else None)
 
 
 def _tools_here() -> bool:
@@ -165,16 +190,37 @@ class Dot:
             self._failed(f"the window exited {self._child.returncode}")
         if self._fails >= MAX_FAILS:
             return False
-        given = os.environ.get("EARS_DOT_BIN")
         folder = Path(self._folder())
-        exe = Path(given) if given else folder / "ears-dot"
-        if not given and not self._built(exe):
+        place = folder / "ears-dot.position"
+        cmd = self._window(folder, place)
+        if cmd is None:
             return False
-        self._child = subprocess.Popen([str(exe), str(folder / "ears-dot.position")],
-                                       stdin=subprocess.PIPE, text=True)
+        quiet = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+        self._child = subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True, **quiet)
         self._since = time.monotonic()
         self._log(f"ears-sounds: dot: up, pid {self._child.pid}", flush=True)
         return True
+
+    def _window(self, folder: Path, place: Path) -> list[str] | None:
+        """The window's command on this system; None while it is built, or when there is none."""
+        given = os.environ.get("EARS_DOT_BIN")
+        if given:
+            return [given, str(place)]
+        if sys.platform == "win32" or (sys.platform == "linux" and _wsl()):
+            shell = _powershell()
+            if shell is None:
+                return self._no_window("it needs Windows' powershell.exe")
+            folder.mkdir(parents=True, exist_ok=True)
+            return [shell, "-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass",
+                    "-File", _windows_path(PS1), _windows_path(place)]
+        if sys.platform != "darwin":
+            return self._no_window("no window for this system yet")
+        exe = folder / "ears-dot"
+        return [str(exe), str(place)] if self._built(exe) else None
+
+    def _no_window(self, why: str) -> None:
+        self._fails = MAX_FAILS
+        self._failed(why)
 
     def _built(self, exe: Path) -> bool:
         """True once EXE is current. The build runs beside the loop, so no sound waits for it."""
@@ -193,8 +239,7 @@ class Dot:
         if exe.exists() and exe.stat().st_mtime >= SRC.stat().st_mtime:
             return True
         if not _tools_here():
-            self._fails = MAX_FAILS
-            self._failed("it needs the Command Line Tools (xcode-select --install)")
+            self._no_window("it needs the Command Line Tools (xcode-select --install)")
             return False
         exe.parent.mkdir(parents=True, exist_ok=True)
         self._log(f"ears-sounds: dot: building {exe}", flush=True)
