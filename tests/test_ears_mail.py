@@ -10,6 +10,8 @@ import json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 import pytest
+
+from fake_program import program, same
 from tests.sockets import wake_and_close
 
 SCRIPT = Path(__file__).resolve().parent.parent / "keeper" / "ears-mail.py"
@@ -1019,14 +1021,13 @@ def test_send_with_no_message_binary_fails_each_turn_and_keeps_running():
 
 def test_send_resolves_message_on_path_to_an_absolute_path(tmp_path):
     em = em_module()
-    fake = tmp_path / "message"
-    fake.write_text("#!/bin/sh\nexit 0\n")
-    fake.chmod(0o755)
-    assert em.resolve_message({"PATH": str(tmp_path)}) == ([str(fake)], "")
+    fake = program(tmp_path / "message")
+    cmd, why = em.resolve_message({"PATH": str(tmp_path)})
+    assert same(cmd, fake) and why == ""
     cmd, why = em.resolve_message({"PATH": str(tmp_path / "none")})
     assert cmd is None and why.startswith("no message binary (message is not")
     cmd, _ = em.resolve_message({"PATH": str(tmp_path), "EARS_MAIL_MESSAGE": "message --x"})
-    assert cmd == [str(fake), "--x"]
+    assert same(cmd, fake, "--x")
     cmd, why = em.resolve_message({"PATH": str(tmp_path), "EARS_MAIL_MESSAGE": "'message"})
     assert cmd is None and why.startswith("no message binary ($EARS_MAIL_MESSAGE: ")
 
@@ -1034,13 +1035,14 @@ def test_send_resolves_message_on_path_to_an_absolute_path(tmp_path):
 def _uv_message(home):
     """sessionmail's `message` as uv installs it under HOME (EARS-388): the program in
     uv's tool dir, running the fake, linked into ~/.local/bin."""
-    prog = home / ".local/share/uv/tools/sessionmail/bin/message"
-    prog.parent.mkdir(parents=True)
-    prog.write_text(f"#!/bin/sh\nexec '{sys.executable}' '{FAKE}' \"$@\"\n")
-    prog.chmod(0o755)
-    (home / ".local/bin").mkdir(parents=True)
-    (home / ".local/bin/message").symlink_to(prog)
-    return home / ".local/bin/message"
+    link, tool = (home / rel for rel in em_module().KNOWN_MESSAGE)
+    program(tool.with_suffix(""), FAKE)
+    link.parent.mkdir(parents=True)
+    if os.name == "nt":
+        link.write_bytes(tool.read_bytes())      # uv copies it there
+    else:
+        link.symlink_to(tool)
+    return link
 
 
 LAUNCHD_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
@@ -1056,9 +1058,8 @@ def test_send_finds_message_where_uv_installs_it_under_a_launchd_path(tmp_path):
     link = _uv_message(home)
     env = {"PATH": LAUNCHD_PATH, "HOME": str(home)}
     assert em.resolve_message(env) == ([str(link)], "")
-    (home / ".local/bin/message").unlink()               # no link: uv's tool dir answers
-    assert em.resolve_message(env) == (
-        [str(home / ".local/share/uv/tools/sessionmail/bin/message")], "")
+    link.unlink()                                        # no link: uv's tool dir answers
+    assert em.resolve_message(env) == ([str(home / em.KNOWN_MESSAGE[1])], "")
 
 
 def test_send_mails_a_turn_under_a_launchd_path(tmp_path):
@@ -1177,8 +1178,15 @@ class Leg:
     def __init__(self, path, reply):
         self.path, self.reply, self.probes = str(path), reply, 0
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        self.srv = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
-        self.srv.bind(self.path)
+        self.token = b""
+        if os.name == "nt":      # as sessionplatform.localsock there: a port and a token in the file
+            self.srv = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+            self.srv.bind(("127.0.0.1", 0))
+            self.token = b"t" * 64
+            Path(self.path).write_text(json.dumps({"port": self.srv.getsockname()[1], "token": self.token.decode()}))
+        else:
+            self.srv = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
+            self.srv.bind(self.path)
         self.srv.listen(8)
         if reply is not None:
             threading.Thread(target=self._loop, daemon=True).start()
@@ -1190,7 +1198,10 @@ class Leg:
             except OSError:
                 return
             try:
-                c.makefile("rb").readline()
+                said = c.makefile("rb")
+                if self.token and said.readline().strip() != self.token:
+                    continue
+                said.readline()
                 self.probes += 1
                 r = self.reply(self.probes) if callable(self.reply) else self.reply
                 c.sendall((json.dumps(r) + "\n").encode())
@@ -1229,7 +1240,7 @@ def call_rows(n=1317, seq=215130, text="Okay, please confirm the build.", **kw):
 
 
 def socks_env(monkeypatch, *legs_):
-    monkeypatch.setenv("EARS_CALL_SOCKS", ":".join(x.path for x in legs_))
+    monkeypatch.setenv("EARS_CALL_SOCKS", os.pathsep.join(x.path for x in legs_))
 
 
 def skips(kind=None):
@@ -1355,6 +1366,7 @@ def test_call_the_first_leg_in_sorted_order_wins(legs, monkeypatch):
     for k in ("EARS_CALL_SOCKS", "VOICEMODE_CALL_EARS_SOCKS", "SESSIONPHONE_ROOT"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))         # Windows' own name for it
     m = dev(call_rows())
     assert who(m) == [(215130, ["calls+alice-1317"], None)]
 
