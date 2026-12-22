@@ -14,18 +14,22 @@ no audit hook; a test that spawns one sets that child's HOME itself.
 from __future__ import annotations
 
 import os
-import pwd
 import sys
+import tempfile
 import threading
 
 import pytest
 
-LIVE_HOME = os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+from tests.live_home import live_home
+
+LIVE_HOME = live_home()
 REPO = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # The interpreter's trees are not user data. A uv-managed CPython lives under the
 # home (~/.local/share/uv/python/...), and its first run writes the stdlib's .pyc
 # there; refusing that killed collection (EARS-327). sys.prefix is the venv.
 PYTHON = tuple(dict.fromkeys(os.path.realpath(p) for p in (sys.base_prefix, sys.prefix)))
+# On Windows the temp folder is under the home (AppData\Local\Temp): a test's own files.
+TEMP = (os.path.realpath(tempfile.gettempdir()),) if os.name == "nt" else ()
 
 on = False          # set by the session; the hook is a no-op until then
 hits: list = []     # every refused write: (event, path)
@@ -66,7 +70,7 @@ def refused(path) -> bool:
         p = os.path.realpath(os.fsdecode(os.fspath(path)))
     except TypeError:                  # a file descriptor: no path to judge
         return False
-    return _under(p, LIVE_HOME) and not any(_under(p, root) for root in (REPO, *PYTHON))
+    return _under(p, LIVE_HOME) and not any(_under(p, root) for root in (REPO, *PYTHON, *TEMP))
 
 
 def audit(event: str, args: tuple) -> None:

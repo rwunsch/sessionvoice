@@ -62,7 +62,6 @@ import contextlib
 import inspect
 import json
 import os
-import pwd
 import shlex
 import shutil
 import subprocess
@@ -75,7 +74,9 @@ import pytest
 
 from ears import envnames
 from tests import env_fence
+from tests.live_home import live_home
 
+WINDOWS = os.name == "nt"
 #: The programs no test may run for real: notmuch itself, sessionmail's CLIs, and the MTA
 #: whose delivery runs `notmuch insert`.
 REFUSED = ("notmuch", "message", "memory", "pager", "sendmail")
@@ -84,7 +85,10 @@ REFUSED = ("notmuch", "message", "memory", "pager", "sendmail")
 HOME_BINS = (".local/bin", ".local/share/uv/tools/sessionmail/bin")
 #: sessionmail's variable prefixes: every one the runner exports is popped at session start.
 PREFIXES = ("SESSIONMAIL_", "SESSION_MAIL_")
-LIVE_HOME = os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+LIVE_HOME = live_home()
+#: What names the home folder to a child: Python and the CLIs ask %USERPROFILE% on Windows,
+#: and our own code asks $HOME there too.
+HOME_NAMES = ("USERPROFILE", "HOME") if WINDOWS else ("HOME",)
 TMP = os.path.realpath(tempfile.gettempdir())
 REFUSER = str(Path(__file__).resolve().parent / "fixtures" / "refuse_mail.py")
 LOG_ENV = "MAIL_FENCE_LOG"
@@ -206,9 +210,10 @@ def env_faults(env) -> list:
     """What is wrong with ENV for a child, as (name, value it must have, why) triples:
     the live HOME (or none), a PATH a real mail program wins on, a mail variable unpinned."""
     out = []
-    home = _get(env, "HOME")
-    if not home or os.path.realpath(home) == LIVE_HOME:
-        out.append(("HOME", _session["home"], f"HOME is {'unset' if not home else 'the live one'}"))
+    for name in HOME_NAMES:
+        home = _get(env, name)
+        if not home or os.path.realpath(home) == LIVE_HOME:
+            out.append(("HOME", _session["home"], f"{name} is {'unset' if not home else 'the live one'}"))
     path = _get(env, "PATH")
     real = leaks(os.defpath if path is None else path)
     if real:
@@ -253,12 +258,21 @@ def _child(event: str, args: tuple):
     the child inherits ``os.environ``."""
     if event == "subprocess.Popen":
         exe, argv, _cwd, env = args
+        if WINDOWS and isinstance(argv, str):     # there the arguments come joined, and exe is None
+            argv = [a.strip('"') for a in shlex.split(argv, posix=False)]
+            exe = exe or (argv[0] if argv else None)
         return exe, _argv(argv), env, isinstance(env, dict)
     if event in ("os.posix_spawn", "os.exec"):
         return args[0], _argv(args[1]), args[2], False
     if event == "os.spawn":
         return args[1], _argv(args[2]), args[3], False
     return None, _argv(args[0]), None, False          # os.system: a shell on os.environ
+
+
+def _program(path: str) -> str:
+    """The program's name: `message` for /x/message, and for C:\\x\\message.EXE on Windows."""
+    name = os.path.basename(path)
+    return os.path.splitext(name.lower())[0] if WINDOWS else name
 
 
 def judge(event: str, args: tuple) -> None:
@@ -271,8 +285,8 @@ def judge(event: str, args: tuple) -> None:
     why = []
     if prog is not None:
         p = os.fsdecode(prog)
-        if os.path.basename(p) in REFUSED:
-            if os.sep in p:
+        if _program(p) in REFUSED:
+            if os.sep in p or (WINDOWS and "/" in p):
                 found = p if os.path.exists(p) else None
             else:
                 path = _get(env, "PATH") if env is not None else os.environ.get("PATH")
@@ -311,6 +325,9 @@ def _hook(event: str, args: tuple) -> None:
 # -- the session -------------------------------------------------------------------------------
 
 def _script(name: str, log: str) -> str:
+    if WINDOWS:
+        return (f"@rem EARS-506: no test may run the real {name} (tests/mail_fence.py)\n"
+                f'@"{sys.executable}" -I "{REFUSER}" "{log}" "%~f0" %*\n')
     return ("#!/bin/sh\n"
             f"# EARS-506: no test may run the real {name} (tests/mail_fence.py)\n"
             f"exec {shlex.quote(sys.executable)} -I {shlex.quote(REFUSER)} {shlex.quote(log)} "
@@ -322,7 +339,7 @@ def make_bin(bin_dir: str, log: str, names=REFUSED) -> str:
     os.makedirs(bin_dir, exist_ok=True)
     open(os.path.join(bin_dir, MARK), "w").close()
     for name in names:
-        path = os.path.join(bin_dir, name)
+        path = os.path.join(bin_dir, name + (".cmd" if WINDOWS else ""))
         with open(path, "w") as f:
             f.write(_script(name, log))
         os.chmod(path, 0o755)
@@ -366,7 +383,8 @@ def install() -> None:
     _session.update(dir=d, log=log, home=home, bins={})
     for name in [n for n in os.environ if n.startswith(PREFIXES) and n not in PINNED]:
         del os.environ[name]
-    os.environ["HOME"] = home
+    for name in HOME_NAMES:
+        os.environ[name] = home
     os.environ["PATH"] = fenced_path(os.environ.get("PATH"))
     os.environ[LOG_ENV] = log
     sys.addaudithook(_hook)
