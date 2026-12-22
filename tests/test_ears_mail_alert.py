@@ -274,6 +274,7 @@ def test_a_file_that_is_not_a_json_object_is_no_layer(tmp_path, body):
 def test_the_file_is_ears_conf_else_the_voice_settings_folder(monkeypatch):
     assert em.ears_conf_path({"EARS_CONF": "/x/ears.json"}) == Path("/x/ears.json")
     monkeypatch.setenv("HOME", "/h")
+    monkeypatch.setenv("USERPROFILE", "/h")      # what Windows asks
     assert em.ears_conf_path({"EARS_CONF": ""}) == Path("/h/.sessionkit/voice/settings/ears.json")
 
 

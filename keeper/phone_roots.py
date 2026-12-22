@@ -21,9 +21,16 @@ The rule, as sessionphone moves its root under ~/.sessionkit:
 
 Each root holds <name> itself and in a profile dir, [/<profile>]/<name>. A socket reached
 by two roots (a run/ symlink and its target) is counted once, named by the earlier root.
+
+connect() reaches such a socket: a stdlib copy of sessionplatform.localsock.connect, which the
+ears use (tests/test_call_localsock.py holds the two to one server). On Windows the file at
+the socket's path holds {"port", "token"}, and the token is the first line sent.
 """
 import glob
+import json
 import os
+import socket
+import sys
 
 NEW_ROOT = os.path.join(".sessionkit", "phone", "state")   # under ~
 OLD_ROOT = ".sessionphone"                                 # under ~
@@ -85,3 +92,36 @@ def web_leg(path):
     root (new, old or explicit): it names no Delta bot."""
     here = os.path.realpath(os.path.dirname(path))
     return any(here == os.path.realpath(os.path.join(r, "web")) for r in phone_roots())
+
+
+def split_socks(value):
+    """$EARS_CALL_SOCKS as a list: ":" between two, ";" on Windows, whose paths hold a ":"."""
+    return [p for p in value.split(os.pathsep) if p]
+
+
+def connect(path, timeout):
+    """A connected socket to the server at PATH, TIMEOUT left set; OSError when there is none."""
+    kind = os.environ.get("SESSIONPLATFORM_LOCALSOCK")
+    if kind not in ("tcp", "unix"):
+        kind = "tcp" if sys.platform == "win32" else "unix"
+    if kind == "unix":
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    else:
+        try:
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            port, first = int(d["port"]), str(d["token"]).encode() + b"\n"
+        except (ValueError, KeyError, TypeError) as e:
+            raise ConnectionRefusedError(f"{path} names no server: {e}") from None
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.settimeout(timeout)
+        if kind == "unix":
+            s.connect(path)
+        else:
+            s.connect(("127.0.0.1", port))
+            s.sendall(first)
+    except BaseException:
+        s.close()
+        raise
+    return s

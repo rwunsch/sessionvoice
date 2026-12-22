@@ -2,9 +2,12 @@
 same code finds a Unix socket on macOS and Linux and the port file on Windows."""
 
 import asyncio
+import importlib.machinery
+import importlib.util
 import json
 import os
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -65,3 +68,28 @@ def test_the_socket_lists_split_as_the_host_splits_paths(monkeypatch):
     monkeypatch.setenv("MOUTH_CALL_SOCKS", os.pathsep.join(two))
     assert sources.call_socks() == two
     assert output.call_socks() == two
+
+
+KEEPER = Path(__file__).resolve().parents[1] / "keeper"
+
+
+def _keeper(name, monkeypatch):
+    monkeypatch.syspath_prepend(str(KEEPER))
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_").removesuffix(".py"), str(KEEPER / name))
+    mod = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(mod)
+    return mod
+
+
+def test_the_keepers_scripts_ask_a_leg_over_the_windows_kind(leg, monkeypatch, tmp_path):
+    gone = str(tmp_path / "gone.sock")
+    bad = tmp_path / "bad.sock"
+    bad.write_text("not a port")
+    monkeypatch.setenv("CALL_EARS_DIR", str(tmp_path / "calls"))
+    monkeypatch.setenv("EARS_CALL_SOCKS", os.pathsep.join([gone, str(bad), leg]))
+    mail, calls = _keeper("ears-mail.py", monkeypatch), _keeper("call-ears", monkeypatch)
+    assert mail.call_socks() == calls.socks() == [gone, str(bad), leg]
+    assert mail.probe(leg)["agent"] == "a"
+    assert mail.probe(gone) == mail.probe(str(bad)) == {}
+    assert calls.live_calls() == {7}
+    assert isinstance(calls.captured(), set)

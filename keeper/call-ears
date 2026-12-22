@@ -20,7 +20,7 @@ this is not a launch
 agent of its own: the ears keeper (keeper/ears-keeper.sh, dev.sessionkit.voice.ears-keeper) runs it
 as a child and restarts it, so the room and the calls are one job.
 """
-import json, os, re, socket, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 
 # phone_roots.py sits beside this file (keeper/, or ears/_keeper/ in a wheel); a loader
@@ -96,7 +96,7 @@ def socks():
     # src/ears/envnames.py, which this script (any python3) does not import.
     env = os.environ.get("EARS_CALL_SOCKS", os.environ.get("VOICEMODE_CALL_EARS_SOCKS"))
     if env:
-        return [p for p in env.split(":") if p]
+        return phone_roots.split_socks(env)
     # else every bot root's: phone_roots.py, beside this file (the rule ears-mail.py shares)
     return phone_roots.bot_socks("call-ears.sock")
 
@@ -105,9 +105,7 @@ def live_calls():
     out = set()
     for path in socks():
         try:
-            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            s.settimeout(1.0)
-            s.connect(path)
+            s = phone_roots.connect(path, 1.0)
             s.sendall(b'{"probe": true}\n')
             buf = b""
             while b"\n" not in buf:
@@ -135,6 +133,10 @@ def publish(calls):
 
 def captured():
     """The calls that already have an ear: a running `... capture --source call:N`."""
+    if os.name == "nt":                 # no ps; the keeper's python, which runs this, has sessionplatform
+        from sessionplatform import procs
+        return {int(m.group(1)) for p in procs.running() if "capture" in p.argv
+                for m in [re.search(r"--source call:(\d+)", " ".join(p.argv))] if m}
     try:
         out = subprocess.run(["ps", "-axww", "-o", "args="], capture_output=True, text=True).stdout
     except OSError:
@@ -148,7 +150,9 @@ def start(call):
     cmd = [PY, "-m", MOD, "capture", "--source", f"call:{call}",
            "--heartbeat", "15", "--agent", "ears", "--session", f"call-ears-{call}",
            "--turn-text", "redecode", "--detector", "silero", "--silero-model", SILERO]
-    p = subprocess.Popen(cmd, cwd=str(HOME), env=dict(os.environ), stdout=log, stderr=log, stdin=subprocess.DEVNULL)
+    # no console window on Windows; 0 elsewhere
+    p = subprocess.Popen(cmd, cwd=str(HOME), env=dict(os.environ), stdout=log, stderr=log, stdin=subprocess.DEVNULL,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     say(f"call {call}: ear up, pid {p.pid}")
     return p
 

@@ -1017,6 +1017,15 @@ def verdicts(rec, rules, room, text=None, start=None, playing=None):
 MOUTH_TIMEOUT_S = 5.0
 
 
+def split_command(text):
+    """A command line as its words. On Windows a backslash is part of a path, not an escape."""
+    lex = shlex.shlex(text, posix=True, punctuation_chars=False)
+    lex.whitespace_split, lex.commenters = True, ""
+    if os.name == "nt":
+        lex.escape = ""
+    return list(lex)
+
+
 def default_mouth():
     """The mouth CLI the keeper runs: $EARS_MOUTH, else this python's `-m mouth`. The
     installed agent runs the keeper on the python that runs `-m mouth mail`."""
@@ -1028,7 +1037,7 @@ def again_argv(mouth, again, rec, his):
     turn's seq and words, the level the original played at, and the saying row's text,
     voice, agent and session for the mouth's text fallback (case 1). Every value goes
     as --flag=VALUE, so words that begin with "-" stay a value."""
-    argv = shlex.split(mouth) + ["again", str(again["utt"])]
+    argv = split_command(mouth) + ["again", str(again["utt"])]
     seq = rec.get("seq")
     if isinstance(seq, int) and not isinstance(seq, bool):
         argv.append(f"--seq={seq}")
@@ -1169,7 +1178,7 @@ def run_alert(mouth, text, timeout=None):
     mouth that would not run (an older mouth without --alert exits 2 on the flag)."""
     timeout = MOUTH_TIMEOUT_S if timeout is None else timeout
     try:
-        argv = shlex.split(mouth) + ["say", "--alert", text]
+        argv = split_command(mouth) + ["say", "--alert", text]
         p = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -1592,7 +1601,7 @@ def resolve_message(environ=None):
     explicit = e.get(MESSAGE_VAR, "").strip()
     where = f"${MESSAGE_VAR}: " if explicit else ""
     try:
-        cmd = shlex.split(explicit) if explicit else [DEFAULT_MESSAGE]
+        cmd = split_command(explicit) if explicit else [DEFAULT_MESSAGE]
     except ValueError as err:              # unbalanced quotes: said, never a crash
         return None, f"no message binary ({where}{err})"
     found = cmd and shutil.which(os.path.expanduser(cmd[0]), path=e.get("PATH"))
@@ -1712,13 +1721,13 @@ PROBE_TIMEOUT_S = 1.0         # as keeper/call-ears: a leg that never answers st
 def call_socks():
     """Every Delta bot's ear-leg socket: the keeper's twin of ears.listen.sources.call_socks
     (keeper/ imports nothing from src/; tests/test_call_sock_search.py holds the two
-    equal). $EARS_CALL_SOCKS if it is set at all (colon-separated), else its old name;
+    equal). $EARS_CALL_SOCKS if it is set at all (phone_roots.split_socks), else its old name;
     else call-ears.sock in every bot root (phone_roots.bot_roots: sessionphone's root,
     $SESSIONPHONE_ROOT alone or the new and old roots; $DC_ROOT; each ~/.<agent>/delta-chat),
     each [/<profile>]."""
     env = os.environ.get("EARS_CALL_SOCKS", os.environ.get("VOICEMODE_CALL_EARS_SOCKS"))
     if env:
-        return [p for p in env.split(":") if p]
+        return phone_roots.split_socks(env)
     return phone_roots.bot_socks("call-ears.sock")
 
 
@@ -1752,11 +1761,12 @@ PROBE_MAX_BYTES = 65536       # a probe reply is one short JSON line
 def probe(path, timeout=PROBE_TIMEOUT_S):
     """One leg's probe reply, a dict; {} when it cannot be read in TIMEOUT, in all: a
     leg that trickles bytes and never ends its line stalls no mail either."""
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     deadline = time.monotonic() + timeout
     try:
-        s.settimeout(timeout)
-        s.connect(path)
+        s = phone_roots.connect(path, timeout)
+    except OSError:
+        return {}
+    try:
         s.sendall(b'{"probe": true}\n')
         buf = b""
         while b"\n" not in buf:
