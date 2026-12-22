@@ -20,7 +20,7 @@ MOUTH = "dev.sessionkit.voice.ears-mouth"
 
 class Scheduler(TaskScheduler):
     def __init__(self, folder):
-        super().__init__(job_dir=folder, python=r"C:\kit\pythonw.exe", user="PC\\someone", stop_wait_s=0)
+        super().__init__(job_dir=folder, python=r"C:\kit\pythonw.exe", user="PC\\someone", stop_wait_s=0, start_wait_s=0)
         self.tasks, self.asked, self.refuses = set(), [], ""
 
     def schtasks(self, *args):
@@ -128,4 +128,4 @@ def test_status_names_windows_and_each_job(win, capsys):
     assert cli.main(["services", "status"]) == 0
     out = capsys.readouterr().out
     assert "speech skipped on Windows" in out and "keeper not installed" in out
-    assert "mouth  installed, not running" in out
+    assert "mouth  installed, not running" in out and "ears-mouth.log" in out
