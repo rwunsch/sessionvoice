@@ -67,6 +67,7 @@ from . import level as _level
 from . import mpv as _mpv
 from . import voices as _voices
 from .paths import mouth_dir
+from .paths import OPEN_SAFE, WINDOWS, swap
 
 
 _SYNTH_KEYS = ("text", "voice", "speed", "backend", "file", "start", "end")
@@ -566,7 +567,7 @@ def _mark_heard(d: Path, item: dict, t: float) -> None:
             return
         tmp = d / ".playing.json.part"
         tmp.write_text(json.dumps({**cur, "first_frame_t": t}))
-        tmp.rename(p)
+        swap(tmp, p)
     except (OSError, ValueError):
         pass
 
@@ -1040,7 +1041,7 @@ def _write_stop(d: Path, rec: dict) -> None:
     write at the same moment, and a shared name loses one rename."""
     part = d / f".stop.player.{os.getpid()}.{threading.get_ident()}.part"
     part.write_text(json.dumps(rec))
-    part.rename(d / "stop")
+    swap(part, d / "stop")
 
 
 def _handle_stop(d: Path, q: "Optional[_box.Queue]" = None, beds: "Optional[_bed.Beds]" = None) -> None:
@@ -1080,7 +1081,7 @@ def _done(d: Path, item: dict, rec: dict) -> None:
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(".tmp")
         tmp.write_text(json.dumps(rec))
-        tmp.rename(p)
+        swap(tmp, p)
 
 
 #: The said detail of a line recovered from a dead player.
@@ -1148,7 +1149,7 @@ def _sweep_waits(d: Path) -> None:
             continue
         p = d / "done" / name
         try:
-            fd = os.open(str(p), os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+            fd = os.open(str(p), os.O_RDONLY | OPEN_SAFE)
         except OSError:
             continue
         try:
@@ -1159,11 +1160,15 @@ def _sweep_waits(d: Path) -> None:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:
                 continue  # held: a waiter is live
+            if WINDOWS:              # an open file cannot be unlinked there
+                os.close(fd)
+                fd = -1
             p.unlink(missing_ok=True)
         except OSError:
             pass
         finally:
-            os.close(fd)
+            if fd >= 0:
+                os.close(fd)
 
 
 _warned = False
@@ -1285,7 +1290,7 @@ def serve(d: Optional[Path] = None, idle_exit_s: Optional[float] = None, poll_s:
                     continue
                 tmp = d / ".playing.json.part"
                 tmp.write_text(json.dumps({**item, "box_file": str(taken)}))
-                tmp.rename(playing)
+                swap(tmp, playing)
                 if synth is None:
                     try:
                         synth = Synth(item, on_done=prefetch)

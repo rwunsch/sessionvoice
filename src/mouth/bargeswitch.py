@@ -39,6 +39,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
+from .paths import swap
 
 BARGE_JSON = "barge.json"
 #: The order, said once: the schema's ``barge_words`` text and ``mouth barge --help``
@@ -192,7 +193,7 @@ def set(d: Path, *, words=None, duck_level=None, duck_max_s=None, ignore=None,  
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f".{BARGE_JSON}.{os.getpid()}.{threading.get_ident()}.part"
     tmp.write_text(json.dumps(rec))
-    tmp.rename(path(d))
+    swap(tmp, path(d))
     return rec
 
 

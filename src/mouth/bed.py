@@ -59,6 +59,7 @@ from . import duckswitch as _duckswitch
 from . import hold as _hold
 from . import output as _output
 from . import voices as _voices
+from .paths import swap
 
 BED_JSON = "bed.json"
 LOOKAHEAD_S = 2.0     # decoded audio held ahead of the device: bounded, unlike Synth
@@ -712,7 +713,7 @@ class Beds:
                 return
             tmp = self.d / f".{BED_JSON}.{os.getpid()}.part"
             tmp.write_text(json.dumps(data))
-            tmp.rename(p)
+            swap(tmp, p)
 
     def _end(self, bed: Bed) -> None:
         """A bed ended: file its mail, answer a waiter, then free its device

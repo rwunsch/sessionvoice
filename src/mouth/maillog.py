@@ -44,6 +44,7 @@ from mouth.box import _md
 
 from ears import envnames
 from ears.maildir import private as _private_maildir
+from .paths import swap
 
 LOG_VAR = "MOUTH_MAIL_LOG"
 
@@ -105,7 +106,7 @@ def write(box: str | Path, kind: str, rec: dict, *, in_reply_to: Optional[str] =
     name = f"{time.time_ns()}.P{os.getpid()}.{host}"
     tmp = box / "tmp" / name
     tmp.write_bytes(bytes(m))
-    tmp.rename(box / "cur" / _md.with_info(name, "S"))
+    swap(tmp, box / "cur" / _md.with_info(name, "S"))
     return mid
 
 

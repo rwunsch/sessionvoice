@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from . import voices as _voices
+from .paths import swap
 
 DUCK_JSON = "duck.json"
 #: The order, said once: the schema text and ``mouth duck --help``
@@ -127,7 +128,7 @@ def set(d: Path, *, on: bool, for_s: Optional[float] = None, now: Optional[float
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f".{DUCK_JSON}.{os.getpid()}.{threading.get_ident()}.part"
     tmp.write_text(json.dumps(rec))
-    tmp.rename(path(d))
+    swap(tmp, path(d))
     return rec
 
 

@@ -56,7 +56,7 @@ from ears import envnames, heard
 
 from . import sender as _sender
 from . import voices as _voices
-from .paths import mouth_dir
+from .paths import OPEN_NOFOLLOW, WINDOWS, mouth_dir, swap
 from .voices import default_voice
 
 
@@ -481,7 +481,7 @@ def _wait_lock(d: Path, utt: str) -> tuple[int, Path]:
     """Create and LOCK_EX ``<d>/done/<utt>.wait``: a live waiter, for the drop notice's probe."""
     p = d / "done" / f"{utt}.wait"
     p.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(str(p), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fd = os.open(str(p), os.O_RDWR | os.O_CREAT | OPEN_NOFOLLOW, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
     except BaseException:
@@ -491,14 +491,20 @@ def _wait_lock(d: Path, utt: str) -> tuple[int, Path]:
 
 
 def _wait_unlock(lock: Optional[tuple[int, Path]]) -> None:
-    """Unlink, then release (close). Safe to call twice: the second gets None."""
+    """Unlink, then release (close); on Windows, where an open file cannot be unlinked,
+    release first. Safe to call twice: the second gets None."""
     if lock is None:
         return
     fd, p = lock
+    if WINDOWS:
+        os.close(fd)
+        fd = -1
     try:
         p.unlink(missing_ok=True)
     except OSError:
         pass
+    if fd < 0:
+        return
     try:
         os.close(fd)
     except OSError:
@@ -517,7 +523,7 @@ def _stop_file(d: Path, rec: dict) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     part = d / f".stop.{os.getpid()}.part"
     part.write_text(json.dumps(rec))
-    part.rename(d / "stop")
+    swap(part, d / "stop")
     return rec
 
 

@@ -90,7 +90,7 @@ except ImportError:  # run with -S (bin/mouth-timeline, no site-packages): POSIX
 from ears import boxes, envnames, message_bin, operator_config
 from ears.maildir import private as _private_maildir
 
-from .paths import default_mouth_dir, mouth_dir
+from .paths import default_mouth_dir, mouth_dir, swap
 from .voices import _pct, default_voice
 
 DEFAULT_RANK = 50.0
@@ -172,7 +172,7 @@ def file_to(path: Path, flags: str) -> Optional[Path]:
     """Move a mail from new/ (or a taken one in cur/) to cur/NAME:2,FLAGS. None if it is gone."""
     dest = path.parent.parent / "cur" / _md.with_info(_base(path.name), flags)
     try:
-        path.rename(dest)
+        swap(path, dest)
     except FileNotFoundError:
         return None
     return dest
@@ -299,7 +299,7 @@ def drop(bx: Path, item: dict, *, supersedes: Optional[str] = None) -> Path:
     tmp = bx / "tmp" / name
     tmp.write_bytes(_minted(bx, bytes(m)))   # a local drop: the MAC line first
     dest = bx / "new" / name
-    tmp.rename(dest)
+    swap(tmp, dest)
     item["mail_id"] = given["mail_id"] = mid
     return dest
 
@@ -1472,7 +1472,7 @@ class Queue:
         """Claim X to play: new/ -> cur/NAME:2, (no flag yet); what it replaced -> T."""
         dest = self.bx / "cur" / _md.with_info(_base(x['_name']), "")
         try:
-            x["_path"].rename(dest)
+            swap(x["_path"], dest)
         except FileNotFoundError:
             return None
         for p in x["_chain"]:
