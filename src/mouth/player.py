@@ -41,6 +41,7 @@ from __future__ import annotations
 import fcntl
 import functools
 import json
+import math
 import os
 import sys
 import threading
@@ -616,6 +617,11 @@ def play_one(item: dict, d: Path, synth: Optional[Synth] = None, prefetched: boo
     policy = _hold.barge_policy(item["device"], item=item, d=d)
     barge_need = _hold.need_of(policy)   # math.inf: --no-barge (a stop ask still cuts)
     barge_ignore = policy["ignore"]   # the record names it as it always has
+    # speakers: cut on a stop ask only, never on the line's own stop words
+    own_stops: frozenset = frozenset()
+    if not barge_here and _hold.barge_stop_only(getattr(out, "name", item["device"])):
+        barge_here, barge_need = True, math.inf
+        own_stops = frozenset(_hold.STOP_ASKS & set(_hold._words(text)))
     blog = BargeLog(item["utt"], "setting" if policy["ignore_from"] == "user" else "default")
     barge_trace: list = []
     counted = [[]]   # the user's words counted toward the cut, as of the last poll that weighed any
@@ -642,7 +648,7 @@ def play_one(item: dict, d: Path, synth: Optional[Synth] = None, prefetched: boo
             words = _hold.barge(first_frame_t, _hold.near(text, written / sr, est),
                                 sources=_hold.barge_sources_for(item["device"]),
                                 words=barge_need, who=barge_who, ignore=barge_ignore,
-                                trace=barge_trace)
+                                trace=barge_trace, own_stops=own_stops)
             if barge_trace:   # every partial since the first frame, re-weighed: the whole count
                 counted[0] = list(dict.fromkeys(w for e in barge_trace for w in e.get("counted") or ()))
             try:

@@ -137,6 +137,7 @@ then the variable, then the built-in.
 | `resume_answer_question` | `true` | setting; `$MOUTH_RESUME_ANSWER_QUESTION=off` | Nothing: `false` drops the replay of any cut line the user's turn answered, not only a question |
 | Word barge-in on/off | on (`partial`) | `$MOUTH_BARGE=off` | Off for every line: no word cuts, not even a stop word; the dip stays |
 | Devices that barge | `airpods\|headphone\|headset\|buds\|beats` | `$MOUTH_BARGE_DEVICES` (a regex) | Nothing; a call always barges |
+| Devices where only a stop ask cuts | `speaker` | `$MOUTH_BARGE_STOP_ONLY_DEVICES` (a regex; empty: off) | Nothing: no word count; a stop word the line itself says is not counted, so its own echo cannot cut it |
 
 The `mouth barge` override (`src/mouth/bargeswitch.py`) is written to
 `<mouth dir>/barge.json`. It lasts 1 h by default (`--for 90s|30m|1h`), and

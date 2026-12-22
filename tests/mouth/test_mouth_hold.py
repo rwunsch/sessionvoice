@@ -577,3 +577,34 @@ def test_the_stop_asks_widen_by_interrupt_inflections_only(ears, monkeypatch):
     t0 = time.time() - 0.5
     ears("partial", text="I'm holding the waiter")                  # two content words, no ask
     assert hold.barge(t0, "the weather on the coast", words=3) is None
+
+
+def test_barge_stop_only_devices(monkeypatch):
+    """The built-in speakers hear the line, so there only a stop ask may cut;
+    a headset keeps its word count, and a call is never stop-only."""
+    env_fence.delenv(monkeypatch, "MOUTH_BARGE_STOP_ONLY_DEVICES")
+    assert hold.barge_stop_only("MacBook Pro Speakers")
+    assert not hold.barge_stop_only("Theo's AirPods Pro")
+    assert not hold.barge_stop_only("call:7") and not hold.barge_stop_only("call")
+    assert not hold.barge_stop_only(None)
+    monkeypatch.setenv("MOUTH_BARGE_STOP_ONLY_DEVICES", "")
+    assert not hold.barge_stop_only("MacBook Pro Speakers")
+
+
+def test_the_lines_own_stop_words_never_cut_it(ears, monkeypatch):
+    """On the speakers the mic hears the line itself: a stop word the line
+    says ("wait", "hold") is not counted, while a stop word it does not say
+    still cuts at once."""
+    monkeypatch.setenv("MOUTH_BARGE", "1")
+    line = "wait for the build, then hold the release"
+    own = frozenset(hold.STOP_ASKS & set(hold._words(line)))
+    assert own == {"wait", "hold"}
+    t0 = time.time() - 0.005
+    ears("partial", text="wait for the build then hold")
+    assert hold.barge(t0, line, words=float("inf"), own_stops=own) is None
+    ears("turn")
+    time.sleep(0.02)
+    t0 = time.time() - 0.005
+    ears("partial", text="Stop.")
+    got = hold.barge(t0, line, words=float("inf"), own_stops=own)
+    assert got is not None and got["text"] == "Stop."

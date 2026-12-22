@@ -675,6 +675,20 @@ def barge_on() -> bool:
 #: canceller shares the output as its reference.
 #: $MOUTH_BARGE_DEVICES is a regex over the output device's name.
 BARGE_DEVICES = r"airpods|headphone|headset|buds|beats"
+#: On these outputs, where the mic hears the line, only a stop ask cuts (never the word count), and a stop
+#: word the line itself says is never counted, so the line's own echo cannot
+#: cut it. $MOUTH_BARGE_STOP_ONLY_DEVICES is a regex over the output's name.
+BARGE_STOP_ONLY_DEVICES = r"speaker"
+
+
+def barge_stop_only(name: Optional[str]) -> bool:
+    """A line on output NAME may be cut by a stop ask only (`BARGE_STOP_ONLY_DEVICES`).
+    Never a call, never a device `barge_device` already allows."""
+    import re
+    if not name or str(name) == "call" or str(name).startswith("call:") or barge_device(name):
+        return False
+    pat = envnames.get("MOUTH_BARGE_STOP_ONLY_DEVICES", BARGE_STOP_ONLY_DEVICES)
+    return bool(pat) and re.search(pat, str(name), re.I) is not None
 
 
 def barge_device(name: Optional[str]) -> bool:
@@ -1326,7 +1340,8 @@ def _partials_since(since_t: float, directory: Optional[Path] = None,
 def barge(since_t: float, line_text: str, directory: Optional[Path] = None,
           now: Optional[float] = None, sources: tuple = MIC,
           words: Optional[int] = None, who: Optional[frozenset] = None,
-          ignore: Optional[frozenset] = None, trace: Optional[list] = None) -> Optional[dict]:
+          ignore: Optional[frozenset] = None, trace: Optional[list] = None,
+          own_stops: frozenset = frozenset()) -> Optional[dict]:
     """The user's words since ``since_t`` (the line's first frame) that ask for the
     floor, or None. Echo partials are ignored, and so, when ``who`` names
     people (`barge_in`), are partials the side-car named as anyone else; then
@@ -1406,7 +1421,7 @@ def barge(since_t: float, line_text: str, directory: Optional[Path] = None,
                     trace.append(_weighed(p, text, need, len(novel), skip="speaker", speaker=name))
                 continue                             # named, and not one who may cut
         words = _words(text)
-        if STOP_ASKS & set(words):
+        if (STOP_ASKS & set(words)) - own_stops:   # never the line's own stop words
             if trace is not None:
                 trace.append(_weighed(p, text, need, len(novel), speaker=name, ignored=ignored,
                                       have=have, novel=novel, verdict="stop-ask"))

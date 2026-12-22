@@ -10,6 +10,8 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+- On the built-in speakers a stop ask now cuts a line (`MOUTH_BARGE_STOP_ONLY_DEVICES`, default `speaker`). The word count stays off there, and a stop word the line itself says is not counted.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added: Talk has its own icon
