@@ -269,6 +269,8 @@ def spawn(source, d: Optional[Path] = None) -> int:
     (``ears.home.log_dir``; it was ``<mouth dir>/splits/split.log`` before 0.3.2). Returns
     the child's pid; OSError if it cannot start. The one seam ``mouth play`` spawns
     through (``mouth.autosplit``), so a test spies on it and nothing splits for real."""
+    from sessionplatform import procs
+
     d = d or mouth_dir()
     folder = splits_dir(d)
     folder.mkdir(parents=True, exist_ok=True)
@@ -278,7 +280,7 @@ def spawn(source, d: Optional[Path] = None) -> int:
     with open(logs / LOG, "ab") as log:
         child = subprocess.Popen([sys.executable, "-m", "mouth", "split", str(source)], env=env,
                                  stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                 start_new_session=True)
+                                 **procs.DETACHED)
     return child.pid
 
 

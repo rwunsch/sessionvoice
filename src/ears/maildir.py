@@ -36,6 +36,12 @@ DIR_MODE = 0o700
 SUBDIRS = ("tmp", "new", "cur")
 
 
+def loose(d: Path) -> bool:
+    """D has another mode than 0700. Never on Windows: a folder's mode there is always
+    0777, and who may open it is its access list, set when it is made."""
+    return os.name != "nt" and (d.stat().st_mode & 0o777) != DIR_MODE
+
+
 def private(box: str | os.PathLike) -> list[Path]:
     """BOX and its tmp/new/cur as directories, each 0700 whatever the umask.
 
@@ -53,7 +59,7 @@ def private(box: str | os.PathLike) -> list[Path]:
         except FileExistsError:
             if not d.is_dir():
                 raise
-        if (d.stat().st_mode & 0o777) != DIR_MODE:
+        if loose(d):
             d.chmod(DIR_MODE)
             changed.append(d)
     return changed

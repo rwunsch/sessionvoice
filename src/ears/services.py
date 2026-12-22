@@ -2584,7 +2584,7 @@ def _heard_mta(dry_run: bool) -> list[str]:
     if have:
         out.append(f"heard  box present: {have[0]}")
         loose = [d for d in (have[0], *(have[0] / s for s in maildir.SUBDIRS))
-                 if d.is_dir() and (d.stat().st_mode & 0o777) != maildir.DIR_MODE]
+                 if d.is_dir() and maildir.loose(d)]
         if loose and dry_run:
             out.append(f"heard  would make {have[0]} and its new/cur/tmp 0700 (an agent box is private)")
         elif loose:

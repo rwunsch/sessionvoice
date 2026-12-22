@@ -82,6 +82,8 @@ def ensure_player(d: Optional[Path] = None) -> bool:
         return False
     import subprocess  # here, not at the top: the timeline reader never spawns
 
+    from sessionplatform import procs
+
     env = {**os.environ, "MOUTH_DIR": str(d)}
     from ears.home import log_dir   # player.log in the voice log folder, never in the mouth dir
     logs = log_dir()
@@ -89,7 +91,7 @@ def ensure_player(d: Optional[Path] = None) -> bool:
     with open(logs / "player.log", "ab") as log:
         subprocess.Popen([sys.executable, "-m", "mouth", "serve"], env=env,
                          stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                         start_new_session=True)
+                         **procs.DETACHED)
     return True
 
 
