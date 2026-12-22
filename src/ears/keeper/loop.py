@@ -400,11 +400,14 @@ class Keeper:
             self.note(f"call ears did not start: {e}")
             return
         self.call_since = now
+        self.calls_pidfile.write_text(str(self.call_ears.pid))
         self.note(f"call ears: up, pid {self.call_ears.pid}")
 
     def calls_down(self) -> None:
         """Stop our call-ears; the call captures it started run on to their hang-up."""
         child, self.call_ears = self.call_ears, None
+        if child:
+            self.calls_pidfile.unlink(missing_ok=True)
         if child and child.poll() is None:
             procs.end(child.pid)
             try:
@@ -622,30 +625,39 @@ class Keeper:
     def pidfile(self) -> Path:
         return self.s.run / "ears-keeper.pid"
 
-    def _named(self) -> Optional[int]:
+    @property
+    def calls_pidfile(self) -> Path:
+        return self.s.run / "call-ears.pid"
+
+    @staticmethod
+    def _named(pidfile: Path) -> Optional[int]:
         try:
-            return int(self.pidfile.read_text())
+            return int(pidfile.read_text())
         except (OSError, ValueError):
             return None
 
+    def _end_last(self, pidfile: Path, kind: Callable[[procs.Proc], bool], what: str) -> None:
+        """End the process PIDFILE names, if it still is one of KIND."""
+        old = self._named(pidfile)
+        if not old or old == os.getpid() or not any(p.pid == old and kind(p) for p in self._table()):
+            return
+        self.note(f"{what} runs, pid {old}: stopping it")
+        for hard in (False, True):
+            procs.end(old, hard=hard)
+            if self.gone(old, self.s.term_wait):
+                return
+
     def claim(self) -> None:
-        old = self._named()
-        if old and old != os.getpid() and any(p.pid == old and is_keeper(p) for p in self._table()):
-            self.note(f"another keeper loop runs, pid {old}: stopping it")
-            for hard in (False, True):
-                procs.end(old, hard=hard)
-                end = self.clock() + self.s.term_wait
-                while self.clock() < end and any(p.pid == old for p in self._table()):
-                    self.sleep(0.2)
-                if not any(p.pid == old for p in self._table()):
-                    break
+        self._end_last(self.pidfile, is_keeper, "another keeper loop")
+        # a keeper ended by force, as Windows always does it, leaves its call-ears running
+        self._end_last(self.calls_pidfile, is_call_ears, "the last keeper's call-ears")
         me = os.getpid()
         self.pidfile.write_text(str(me))
         (self.s.run / "input-watch.mode").write_text(f"{me} read by the keeper itself\n")
 
     def release(self) -> None:
         self.calls_down()
-        if self._named() == os.getpid():
+        if self._named(self.pidfile) == os.getpid():
             self.pidfile.unlink(missing_ok=True)
             (self.s.run / "input-watch.mode").unlink(missing_ok=True)
 

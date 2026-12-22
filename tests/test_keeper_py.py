@@ -484,6 +484,17 @@ def test_the_last_keeper_is_ended_and_nothing_else(world, argv, ended):
     assert not w.k.pidfile.exists()
 
 
+def test_the_last_keepers_call_ears_are_ended_and_replaced(world):
+    """Found on Windows: a keeper ended by force left its call-ears, and the next stood aside for it."""
+    w = world(EARS_CALLS="1", conf={"input": "none here"})
+    old = w.run("python.exe", "C:\\x\\keeper\\call-ears")
+    w.k.calls_pidfile.parent.mkdir()
+    w.k.calls_pidfile.write_text(str(old))
+    w.k.start()
+    w.ticks(2)
+    assert w.ended == [(old, False)] and len(w.started) == 1
+
+
 # -- the same answers as the shell keeper -------------------------------------------------------
 
 def _region(name: str) -> str:
