@@ -32,7 +32,7 @@ from typing import Optional
 
 import numpy as np
 
-from ears import envnames
+from ears import envnames, portdev
 from sessionplatform import localsock
 
 from . import canplay as _canplay
@@ -58,7 +58,7 @@ def output_names(rescan: bool = True) -> list[str]:
         if rescan and not _open_streams:  # PortAudio caches the list at init; a resident player must look again
             sd._terminate()
             sd._initialize()
-        return [d["name"] for d in sd.query_devices() if d["max_output_channels"] > 0]
+        return [d["name"] for _, d in portdev.devices(sd) if d["max_output_channels"] > 0]
 
 
 def resolve(name: str) -> tuple[Optional[int], str]:
@@ -66,11 +66,12 @@ def resolve(name: str) -> tuple[Optional[int], str]:
     sd = _sd()
     names = output_names()
     if name == "default":
-        idx = sd.default.device[1]
+        chosen = portdev.default(sd, "output")
+        idx = sd.default.device[1] if chosen is None else chosen
         if idx is None or idx < 0:
             raise DeviceAbsent("no default output device")
-        return None, sd.query_devices(idx)["name"]
-    for i, d in enumerate(sd.query_devices()):
+        return chosen, sd.query_devices(idx)["name"]
+    for i, d in portdev.devices(sd):
         if d["max_output_channels"] > 0 and d["name"].lower() == name.lower():
             return i, d["name"]
     raise DeviceAbsent(f"output device {name!r} is not present; present: {', '.join(names)}")
@@ -278,7 +279,8 @@ class DeviceOut:
         self.duck = LineDuck(sample_rate)   # a barge duck, after the queue
         self.stream = sd.OutputStream(device=idx, samplerate=sample_rate, channels=channels,
                                       dtype="float32", callback=self._callback,
-                                      blocksize=round(sample_rate * self.BLOCK_S), latency=self.AHEAD_S)
+                                      blocksize=round(sample_rate * self.BLOCK_S), latency=self.AHEAD_S,
+                                      **portdev.stream_args(sd))
         _open_streams += 1
         self._counted = True
         try:

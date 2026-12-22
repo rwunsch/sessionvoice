@@ -29,7 +29,7 @@ import numpy as np
 
 from sessionplatform import localsock
 
-from .. import envnames
+from .. import envnames, portdev
 
 SAMPLE_RATE = 16000
 FRAME_MS = 30  # webrtcvad accepts 10, 20 or 30 ms frames
@@ -189,14 +189,19 @@ def resolve_input_device(device: Optional[int | str] = None) -> tuple[Optional[i
     sd = _sd()
     try:
         if device is None:
-            return None, str(sd.query_devices(kind="input")["name"])
+            index = portdev.default(sd, "input")
+            if index is None:
+                return None, str(sd.query_devices(kind="input")["name"])
+            if index < 0:
+                raise SourceError("no default input device")
+            return index, str(sd.query_devices(index)["name"])
         if isinstance(device, int) or (isinstance(device, str) and device.isdigit()):
             index = int(device)
             info = sd.query_devices(index)
             if int(info.get("max_input_channels", 1)) < 1:
                 raise SourceError(f"device {index} ({info['name']!r}) has no input channels")
             return index, str(info["name"])
-        inputs = [(i, str(d["name"])) for i, d in enumerate(sd.query_devices()) if int(d.get("max_input_channels", 0)) > 0]
+        inputs = [(i, str(d["name"])) for i, d in portdev.devices(sd) if int(d.get("max_input_channels", 0)) > 0]
     except SourceError:
         raise
     except Exception as exc:  # PortAudio raises ValueError/PortAudioError
@@ -311,6 +316,7 @@ class MicSource:
                     blocksize=blocksize,
                     device=self._device_arg,
                     callback=callback,
+                    **portdev.stream_args(sd),
                 )
                 self._stream.start()
                 return

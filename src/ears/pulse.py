@@ -46,12 +46,12 @@ Runner = Callable[[list], Optional[str]]
 
 
 def audio_os(environ=None) -> str:
-    """``Darwin`` or ``Linux`` (or another ``uname -s``): which audio path to take.
+    """``Darwin``, ``Linux`` or ``Windows`` (or another ``uname -s``): which audio path to take.
     ``EARS_AUDIO_OS`` wins; else this Python's platform, as ``uname -s`` names it."""
     v = str((os.environ if environ is None else environ).get("EARS_AUDIO_OS") or "").strip()
     if v:
         return v
-    return {"darwin": "Darwin", "linux": "Linux"}.get(sys.platform, sys.platform)
+    return {"darwin": "Darwin", "linux": "Linux", "win32": "Windows"}.get(sys.platform, sys.platform)
 
 
 def run_pactl(args: list, timeout: float = PACTL_TIMEOUT_S) -> Optional[str]:

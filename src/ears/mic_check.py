@@ -253,6 +253,9 @@ def inputs(*, path: Optional[Path] = None, alive: Callable[[int], bool] = _alive
         return got
     if pulse.audio_os() == "Linux":
         return pulse.names("input")
+    if pulse.audio_os() == "Windows":
+        from ears import winaudio
+        return winaudio.names("input")
     text = profiler(timeout)
     return None if text is None else parse_profiler(text)
 

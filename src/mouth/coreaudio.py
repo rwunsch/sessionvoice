@@ -137,17 +137,22 @@ def _audio_os() -> str:
     try:
         from ears import pulse
     except Exception:
-        return {"darwin": "Darwin", "linux": "Linux"}.get(sys.platform, sys.platform)
+        return {"darwin": "Darwin", "linux": "Linux", "win32": "Windows"}.get(sys.platform, sys.platform)
     return pulse.audio_os()
 
 
 def _pulse():
-    """:mod:`ears.pulse` when the audio path is Linux's, else None."""
+    """The module that answers off the Mac: :mod:`ears.pulse` on Linux, :mod:`ears.winaudio` on
+    Windows (the same four questions), else None."""
     try:
         from ears import pulse
     except Exception:
         return None
-    return pulse if pulse.audio_os() == "Linux" else None
+    system = pulse.audio_os()
+    if system == "Windows":
+        from ears import winaudio
+        return winaudio
+    return pulse if system == "Linux" else None
 
 
 def default_output_name() -> Optional[str]:
