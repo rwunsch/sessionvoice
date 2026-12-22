@@ -1,4 +1,8 @@
-"""ears services on Linux: the same jobs as systemd --user units, through sessionplatform.
+"""ears services on Linux and Windows: the same jobs, through sessionplatform.
+
+On Linux they are systemd --user units, as told below. On Windows (WINDOWS) each is a Task
+Scheduler task that starts sessionplatform's supervisor at logon, with a job file in place of
+the unit; the steps, the skipped jobs and the hand-made rule are the same.
 
 `ears services install|uninstall|status` on a host with no launchctl and systemd --user running
 (sessionplatform.services.current() gives SystemdUser) comes here instead of services.install,
@@ -28,7 +32,9 @@ on macOS: left as it is, never overwritten, stopped or deleted, and ours is skip
 """
 from __future__ import annotations
 
+import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from sessionplatform.services import (
@@ -36,10 +42,12 @@ from sessionplatform.services import (
     JobSpec,
     NoManager,
     SystemdUser,
+    TaskScheduler,
     Unreachable,
     current,
     render_unit,
 )
+from sessionplatform.services.spec import plist_dict
 
 from . import mic_check, service_files
 from . import services as S
@@ -58,13 +66,32 @@ FINAL = {"url": S.WHISPER_URL}
 SERVICES = "the systemd --user services"
 
 
-def backend() -> SystemdUser | None:
-    """systemd --user's backend when it is this host's service manager, else None."""
+@dataclass(frozen=True)
+class Host:
+    """What the lines call this system, its service manager and a job's file."""
+    os: str
+    manager: str
+    file: str
+    services: str
+    turn_off: str      # how a person stops a hand-made job; {label}
+
+
+LINUX = Host("Linux", "systemd --user", "unit", SERVICES, "systemctl --user disable --now {label}.service")
+WINDOWS = Host("Windows", "Task Scheduler", "job file", "the Task Scheduler services",
+               'schtasks /Change /TN "\\sessionkit\\{label}" /DISABLE and schtasks /End /TN "\\sessionkit\\{label}"')
+
+
+def host(sd) -> Host:
+    return WINDOWS if isinstance(sd, TaskScheduler) else LINUX
+
+
+def backend() -> SystemdUser | TaskScheduler | None:
+    """The backend of systemd --user or Task Scheduler when it is this host's, else None."""
     try:
         b = current()
     except NoManager:
         return None
-    return b if isinstance(b, SystemdUser) else None
+    return b if isinstance(b, (SystemdUser, TaskScheduler)) else None
 
 
 def installable(names) -> list[str]:
@@ -72,8 +99,8 @@ def installable(names) -> list[str]:
     return [n for n in S.jobs(names) if n not in MAC_ONLY]
 
 
-def skipped_line(name: str) -> str:
-    return f"{name:6s} skipped on Linux: {MAC_ONLY[name]}; not installed"
+def skipped_line(name: str, on: Host = LINUX) -> str:
+    return f"{name:6s} skipped on {on.os}: {MAC_ONLY[name]}; not installed"
 
 
 def _unit(name: str) -> str:
@@ -123,11 +150,11 @@ def hand_unit(sd: SystemdUser, name: str, home: Path) -> tuple[str, Path] | None
     return label, path
 
 
-def _hand_said(name: str, hand: tuple[str, Path]) -> str:
+def _hand_said(name: str, hand: tuple[str, Path], on: Host = LINUX) -> str:
     label, path = hand
-    return (f"{name:6s} SKIPPED: a hand-made {label} unit is at {path} (not written by `ears "
+    return (f"{name:6s} SKIPPED: a hand-made {label} {on.file} is at {path} (not written by `ears "
             f"services install`): it is left as it is, and ours would run beside it. To use ours: "
-            f"systemctl --user disable --now {label}.service, move {path} away, then "
+            f"{on.turn_off.format(label=label)}, move {path} away, then "
             f"`ears services install --only {S._service(name)}`")
 
 
@@ -142,8 +169,8 @@ def _talk_settings(sd: SystemdUser, hosts, home: Path) -> tuple[dict, list[str]]
     return env, [k for k in env if k in old and not (hosts is not None and k == S.TALK_HOSTS)]
 
 
-def _unreachable(e: Exception) -> int:
-    print(f"ears services: systemd --user cannot be reached from this shell: {e}", file=sys.stderr)
+def _unreachable(e: Exception, on: Host = LINUX) -> int:
+    print(f"ears services: {on.manager} cannot be reached from this shell: {e}", file=sys.stderr)
     return 2
 
 
@@ -156,19 +183,24 @@ def install(sd: SystemdUser, names, dry_run=False, agent=None, notify=None, no_p
     try:
         return _install(sd, names, dry_run, agent, notify, no_prefetch, agent_why, hosts, listen)
     except (Unreachable, Failed) as e:
-        return _unreachable(e)
+        return _unreachable(e, host(sd))
+
+
+def _rendered(spec: JobSpec, on: Host) -> str:
+    return render_unit(spec) if on is LINUX else json.dumps(plist_dict(spec), indent=2)
 
 
 def _install(sd, names, dry_run, agent, notify, no_prefetch, agent_why, hosts, listen) -> int:
+    on = host(sd)
     names = S.jobs(names)
     keeper_asked = "keeper" in names
     for n in names:
         if n in MAC_ONLY:
-            print(skipped_line(n))
+            print(skipped_line(n, on))
     mac = [n for n in names if n in MAC_ONLY]
     names = [n for n in names if n not in MAC_ONLY]
     if not names:
-        print(f"{S.REFUSED}nothing to install on Linux: {', '.join(mac)} "
+        print(f"{S.REFUSED}nothing to install on {on.os}: {', '.join(mac)} "
               f"{'runs' if len(mac) == 1 else 'run'} on macOS only (above)", file=sys.stderr)
         return 2
     if not dry_run:           # the user manager answers, before anything is written (a dry run asks nothing)
@@ -192,10 +224,10 @@ def _install(sd, names, dry_run, agent, notify, no_prefetch, agent_why, hosts, l
     home = Path.home()
     hands = {n: h for n in names if (h := hand_unit(sd, n, home))}
     for n, h in hands.items():
-        print(_hand_said(n, h))
+        print(_hand_said(n, h, on))
     if "mail" in names:
         if "mail" not in hands:
-            for line in S.mail_checks(dry_run, services=SERVICES):
+            for line in S.mail_checks(dry_run, services=on.services):
                 print(line)
         for line in S.wake_checks(agent, dry_run):
             print(line)
@@ -212,7 +244,7 @@ def _install(sd, names, dry_run, agent, notify, no_prefetch, agent_why, hosts, l
     talk_env: dict = {}
     if "talk" in names and "talk" not in hands:
         talk_env, kept = _talk_settings(sd, hosts, home)
-        print(S._talk_hosts_line(talk_env, kept).replace("the plist it replaces", "the unit it replaces"))
+        print(S._talk_hosts_line(talk_env, kept).replace("the plist it replaces", f"the {on.file} it replaces"))
     keeper = S._KeeperLoad()
     failed: list[tuple[str, str]] = []
     unwritten: list[str] = []
@@ -225,7 +257,7 @@ def _install(sd, names, dry_run, agent, notify, no_prefetch, agent_why, hosts, l
         spec = job_spec(n, S.spec(n, notify=to, talk_env=talk_env))
         path = sd.job_path(spec.label, home)
         if dry_run:
-            print(f"--- {path}\n{render_unit(spec)}")
+            print(f"--- {path}\n{_rendered(spec, on)}")
             continue
         if n == "mail":       # its --state's folder; ears-mail makes no directory
             S.mail_state().parent.mkdir(parents=True, exist_ok=True)
@@ -269,15 +301,16 @@ def uninstall(sd: SystemdUser, names, dry_run: bool = False) -> int:
     try:
         return _uninstall(sd, names, dry_run)
     except (Unreachable, Failed) as e:
-        return _unreachable(e)
+        return _unreachable(e, host(sd))
 
 
 def _uninstall(sd, names, dry_run) -> int:
+    on = host(sd)
     home = Path.home()
     unwritten = False
     for n in S.jobs(names):
         if n in MAC_ONLY:
-            print(skipped_line(n))
+            print(skipped_line(n, on))
             continue
         label = S._label(n)
         path = sd.job_path(label, home)
@@ -286,7 +319,8 @@ def _uninstall(sd, names, dry_run) -> int:
             print(f"{n:6s} {'would leave' if dry_run else 'left'} the hand-made {label} "
                   f"({path}: not written by `ears services install`)")
         elif dry_run:
-            print(f"{n:6s} would disable --now {_unit(n)}")
+            print(f"{n:6s} would disable --now {_unit(n)}" if on is LINUX
+                  else f"{n:6s} would stop and delete the task {label}")
             if path.exists():
                 print(f"{n:6s} would delete {path}")
         elif path.exists():
@@ -321,20 +355,20 @@ def status(sd: SystemdUser) -> int:
     try:
         return _status(sd)
     except (Unreachable, Failed) as e:
-        return _unreachable(e)
+        return _unreachable(e, host(sd))
 
 
 def _status(sd) -> int:
     home = Path.home()
     for n in S.jobs(S.ALL):
         if n in MAC_ONLY:
-            print(f"{n:6s} skipped on Linux: {MAC_ONLY[n]}")
+            print(f"{n:6s} skipped on {host(sd).os}: {MAC_ONLY[n]}")
             continue
         label = S._label(n)
         path = sd.job_path(label, home)
         print(f"{n:6s} {_state(sd, label, path)}")
         if hand_unit(sd, n, home):
-            print(f"{'':6s} {label}: a hand-made unit, not written by `ears services install` ({path})")
+            print(f"{'':6s} {label}: a hand-made {host(sd).file}, not written by `ears services install` ({path})")
         if n == "keeper":
             line = S.keeper_mode_line()
             if line:

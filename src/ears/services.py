@@ -1941,14 +1941,16 @@ def spec(name: str, notify: str | None = None, talk_env: dict | None = None) -> 
     args = {     # lambdas: only the named one is built, so no keeper script spares the mouth
         "stt": lambda: [py, "-m", "ears.cli", "serve", os.environ.get("EARS_STT_PORT", str(STT_PORT))],
         "mouth": lambda: [py, "-m", "mouth", "mail"],
-        "keeper": lambda: ["/bin/bash", str(keeper_script()), "default"],
+        # Windows has no bash: the keeper in Python, whose helpers keeper_script() still asks for
+        "keeper": lambda: [py, "-m", "ears.keeper", "default"] if WINDOWS and keeper_script()
+        else ["/bin/bash", str(keeper_script()), "default"],
         # what launchd/dev.sessionkit.voice.ears-mail.plist.in runs, on the agents' python (stdlib only)
         "mail": lambda: [py, str(mail_script()), "--to", "device", "--sender", "heard",
                          "--rules", str(_wake_file()),
                          "--state", str(mail_state()),   # the state item (ears.home)
                          "--fire-log", str(LOGS / "ears-mail.fire.jsonl"),
                          # an again verdict runs `mouth again`: the mouth on this python
-                         "--mouth", shlex.join([py, "-m", "mouth"])],
+                         "--mouth", (subprocess.list2cmdline if WINDOWS else shlex.join)([py, "-m", "mouth"])],
         # the hand template's job (launchd/dev.sessionkit.voice.ears-speakers.plist.in), its run.sh
         # found in the checkout or the package, its data in the speakers home
         "speakers": lambda: ["/bin/bash", str(_speakers_file("run.sh"))],
@@ -2047,9 +2049,10 @@ def _launchctl(*a: str) -> subprocess.CompletedProcess:
 
 
 NO_LAUNCHD = "macOS only (launchd)"
+WINDOWS = os.name == "nt"
 #: install, uninstall and status on a host with neither launchd nor systemd --user
 NO_MANAGER = ("no service manager: install, uninstall and status need launchd (macOS) or "
-              "systemd --user (Linux with systemd running)")
+              "systemd --user (Linux with systemd running), or Task Scheduler (Windows)")
 LAUNCHD_VERBS = ("install", "uninstall", "status")   # weights and schema never reach launchctl
 
 
@@ -2253,6 +2256,9 @@ def _service_path() -> str:
     """The PATH every service runs with (spec): its python's bin dir, ~/.local/bin (the uv
     tools: `message`), Homebrew, then the system's."""
     bindir, local_bin = str(Path(_py()).parent), str(Path.home() / ".local/bin")
+    if WINDOWS:
+        root = os.environ.get("SystemRoot", r"C:\Windows")
+        return ";".join((bindir, local_bin, rf"{root}\System32", root, rf"{root}\System32\WindowsPowerShell\v1.0"))
     return f"{bindir}:{local_bin}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
 
@@ -3920,7 +3926,7 @@ def main(argv=None) -> int:
     if not ("schema" in args and "--quiet" in args):   # the keeper's start says nothing of it
         warn_stranded("ears services")   # once per process: status and install alike
     a = p.parse_args(argv)
-    linux = None              # systemd --user's backend, on a host with no launchd (Linux)
+    linux = None              # systemd --user's or Task Scheduler's backend, on a host with no launchd
     if a.verb in LAUNCHD_VERBS and not has_launchd():
         from . import services_systemd
         linux = services_systemd.backend()
