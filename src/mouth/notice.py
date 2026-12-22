@@ -716,7 +716,7 @@ def _sendmail_cmd() -> tuple[Optional[list], str]:
     One that is not there is ``no message binary``."""
     explicit = envnames.get(SENDMAIL_VAR)
     if explicit:
-        cmd, why = _resolve(shlex.split(explicit))
+        cmd, why = _resolve(message_bin.split(explicit))
         return cmd, "" if cmd else f"no message binary (${SENDMAIL_VAR}: {why})"
     fenced = _fenced()
     if fenced:

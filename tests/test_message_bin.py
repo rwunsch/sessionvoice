@@ -107,6 +107,29 @@ def test_home_is_the_environs_and_none_is_looked_for_without_one(home, empty_pat
     assert message_bin.where_looked({"HOME": str(home)}) == f"PATH, ~/{LINK}, ~/{UV}"
 
 
+def test_a_named_command_is_split_as_ears_mail_splits_it():
+    em = em_module()
+    for text in ("message send", "'/a b/message' --x", r"C:\\kit\\message.exe --x", ""):
+        assert message_bin.split(text) == em.split_command(text), text
+
+
+def _windows_copy(text: str, name: str):
+    """What the KNOWN tuple of TEXT is on Windows, read there or here."""
+    m = re.search(rf"^{name} = (\(.*?\)\))\n", text, re.S | re.M)
+    assert m, name
+
+    class nt:
+        name = "nt"
+    return eval(m.group(1), {"os": nt})  # noqa: S307 - this repo's own source
+
+
+def test_on_windows_both_copies_look_for_the_exe_in_uvs_windows_folders():
+    want = (".local/bin/message.exe", "AppData/Roaming/uv/tools/sessionmail/Scripts/message.exe")
+    assert _windows_copy(Path(message_bin.__file__).read_text(), "KNOWN") == want
+    assert _windows_copy((ROOT / "keeper" / "ears-mail.py").read_text(),
+                         "KNOWN_MESSAGE") == want
+
+
 # -- ears-mail's copy -----------------------------------------------------------------
 
 def test_ears_mails_copy_is_the_rules():

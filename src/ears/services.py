@@ -2413,6 +2413,7 @@ def _message_lines(runs: tuple[str, Path] | None = None) -> list[str]:
         return [f"WARNING: message MISSING: sessionmail's `{MESSAGE}` is not on the services' "
                 "PATH. ears-mail and the mouth's notices send by it, so no agent is paged. "
                 "Install sessionmail first"]
+    from . import message_bin
     label, plist = runs
     redo = (f"Re-render it (bin/render-plist launchd/{_label('mail')}.plist.in), or remove it and run "
             "`ears services install --only mail`")
@@ -2423,7 +2424,7 @@ def _message_lines(runs: tuple[str, Path] | None = None) -> list[str]:
     path = env.get("PATH") or LAUNCHD_PATH
     explicit = env.get("EARS_MAIL_MESSAGE", "").strip()
     try:
-        name = shlex.split(explicit)[0] if explicit else MESSAGE
+        name = message_bin.split(explicit)[0] if explicit else MESSAGE
     except (ValueError, IndexError):
         return [f"WARNING: message MISSING for {label}: its EARS_MAIL_MESSAGE ({explicit!r}) does "
                 f"not parse, so every turn fails 127 and no agent is paged. {redo}"]
@@ -2434,7 +2435,6 @@ def _message_lines(runs: tuple[str, Path] | None = None) -> list[str]:
         return [f"WARNING: message MISSING for {label}: its EARS_MAIL_MESSAGE ({name}) is not an "
                 f"executable on its PATH ({path}), so every turn fails 127 and no agent is "
                 f"paged. {redo}"]
-    from . import message_bin
     menv = {"PATH": path, "HOME": env.get("HOME") or str(Path.home())}
     found = message_bin.find(menv)
     if found:
@@ -2449,8 +2449,12 @@ def _message_lines(runs: tuple[str, Path] | None = None) -> list[str]:
 def _setup_env(runs: tuple[str, Path] | None = None) -> dict[str, str]:
     """The environment the mailer that RUNS has, not this shell's: launchd gives a service
     only its plist's. Ours: the services' PATH and HOME. A hand-made mailer: its plist's
-    PATH, HOME and SESSIONMAIL_SENDMAIL, when it sets them."""
+    PATH, HOME and SESSIONMAIL_SENDMAIL, when it sets them. On Windows also what every
+    program there is given: without SystemRoot a Python does not start."""
     env = {"PATH": _service_path(), "HOME": str(Path.home())}
+    if WINDOWS:
+        env.update({k: os.environ[k] for k in ("SystemRoot", "SystemDrive", "USERPROFILE", "APPDATA",
+                                               "LOCALAPPDATA", "TEMP", "TMP", "PATHEXT") if k in os.environ})
     if runs is not None:
         penv = _plist_env(runs[1]) or {}
         env.update({k: v for k, v in penv.items() if k in ("PATH", "HOME", CARRIER_VAR)})

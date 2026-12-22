@@ -1586,7 +1586,9 @@ def child_env(seat, environ=None):
 #: Where uv installs sessionmail's `message`, relative to HOME, looked in after PATH:
 #: a copy of ears.message_bin.KNOWN (tests/test_message_bin.py holds it). A launchd
 #: PATH holds neither, so a lookup on PATH alone lost every send.
-KNOWN_MESSAGE = (".local/bin/message", ".local/share/uv/tools/sessionmail/bin/message")
+KNOWN_MESSAGE = ((".local/bin/message.exe", "AppData/Roaming/uv/tools/sessionmail/Scripts/message.exe")
+                 if os.name == "nt" else
+                 (".local/bin/message", ".local/share/uv/tools/sessionmail/bin/message"))
 
 
 def resolve_message(environ=None):
@@ -1605,8 +1607,8 @@ def resolve_message(environ=None):
     except ValueError as err:              # unbalanced quotes: said, never a crash
         return None, f"no message binary ({where}{err})"
     found = cmd and shutil.which(os.path.expanduser(cmd[0]), path=e.get("PATH"))
-    home = e.get("HOME") or ""
-    known = [os.path.join(home, rel) for rel in KNOWN_MESSAGE] if home and not explicit else []
+    home = e.get("HOME") or (e.get("USERPROFILE") if os.name == "nt" else "") or ""
+    known = [os.path.join(home, *rel.split("/")) for rel in KNOWN_MESSAGE] if home and not explicit else []
     if not found:
         found = next((k for k in known if os.path.isfile(k) and os.access(k, os.X_OK)), None)
     if not found:
