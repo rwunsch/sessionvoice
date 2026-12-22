@@ -33,6 +33,7 @@ from typing import Optional
 import numpy as np
 
 from ears import envnames
+from sessionplatform import localsock
 
 from . import canplay as _canplay
 from .canplay import DeviceAbsent, NoOutputDevice, PortAudioMissing  # noqa: F401 - output.* names
@@ -422,7 +423,7 @@ CALL_SLOW_S = 4.0       # the second look, and a line's header: under the bot's 
 
 
 def call_socks() -> list[str]:
-    """Every bot's mouth-leg socket. $MOUTH_CALL_SOCKS (colon-separated) overrides the
+    """Every bot's mouth-leg socket. $MOUTH_CALL_SOCKS (split as PATH is) overrides the
     search. Else this delegates to the ears' ``bot_socks("call-mouth.sock")``, so the mouth
     searches exactly the roots the ears search (ears.listen.sources.bot_roots: sessionphone's
     root, $DC_ROOT, ~/.<agent>/delta-chat, ~/.sessionkit/phone/run where phone publishes
@@ -431,16 +432,14 @@ def call_socks() -> list[str]:
     copied here: change it in ears.listen.sources (and its keeper twin)."""
     env = envnames.get("MOUTH_CALL_SOCKS")
     if env:
-        return [os.path.expanduser(p) for p in env.split(":") if p]
+        return [os.path.expanduser(p) for p in env.split(os.pathsep) if p]
     from ears.listen.sources import bot_socks   # here: the mouth needs the listen package only on a call
     return bot_socks("call-mouth.sock")
 
 
 def _ask(sock_path: str, header: dict, timeout: Optional[float] = None) -> tuple[socket.socket, dict]:
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(CALL_LOOK_S if timeout is None else timeout)
+    s = localsock.connect(sock_path, CALL_LOOK_S if timeout is None else timeout)
     try:
-        s.connect(sock_path)
         s.sendall((json.dumps(header) + "\n").encode())
         buf = b""
         while not buf.endswith(b"\n"):

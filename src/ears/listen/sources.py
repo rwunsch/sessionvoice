@@ -27,6 +27,8 @@ from typing import Callable, Iterator, Optional, Protocol
 
 import numpy as np
 
+from sessionplatform import localsock
+
 from .. import envnames
 
 SAMPLE_RATE = 16000
@@ -379,13 +381,13 @@ class MicSource:
 
 
 def call_socks() -> list[str]:
-    """Every Delta bot's ear-leg socket. ``$EARS_CALL_SOCKS`` (colon-separated)
+    """Every Delta bot's ear-leg socket. ``$EARS_CALL_SOCKS`` (split as PATH is)
     overrides the search of every bot root (:func:`bot_roots`), each
     ``[/<profile>]/call-ears.sock`` - the same places the mouth looks for
     ``call-mouth.sock``, so the two halves of a call pair up."""
     env = envnames.get("EARS_CALL_SOCKS")
     if env:
-        return [p for p in env.split(":") if p]
+        return [p for p in env.split(os.pathsep) if p]
     return bot_socks("call-ears.sock")
 
 
@@ -462,9 +464,7 @@ def bot_socks(name: str) -> list[str]:
 
 def _ask(path: str, header: dict, timeout: float = 2.0) -> tuple[socket.socket, dict, bytes]:
     """Connect, send one header line, read the reply line: (socket, reply, bytes after it)."""
-    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.settimeout(timeout)
-    s.connect(path)
+    s = localsock.connect(path, timeout)
     s.sendall((json.dumps(header) + "\n").encode())
     buf = b""
     while b"\n" not in buf:
