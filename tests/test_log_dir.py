@@ -418,7 +418,8 @@ def test_the_python_log_names_are_known():
                "ears-view-push.log", "install.log", "player.log", "split.log",
                "{}.log", "ears-{}.log",   # services.spec's job logs, LOGS / f"..."
                ".log",   # an f-string's tail, which ast.walk also visits on its own
-               "ears-keeper-capture.log"}   # the keeper's capture log; mic_check names it (Linux line)
+               "ears-keeper-capture.log",   # the keeper's capture log; mic_check names it (Linux line)
+               "ears-keeper-calls.log"}     # ears.keeper: its call-ears' log
     KEPT = {
         "capture-{}.log": "keeper/call-ears: each call ear's log in $CALL_EARS_DIR (state), "
                           "inside the EARS-372 conflict fence: left, a named gap",
@@ -427,6 +428,7 @@ def test_the_python_log_names_are_known():
         "sd.log": "keeper/test-*: a hand test's fake sounddevice log, in its temp dir",
         "sounds.jsonl": "keeper/test-*: a hand test's sound log, in its temp dir",
         "h1.jsonl": "keeper/test-*: a hand test's heard files", "h2.jsonl": "the same",
+        "{}_{}.jsonl": "ears.keeper.rows: the heard log and the speakers log, read, never written",
         "{}.jsonl": "ears.eval: an evaluation's output, in the OUT dir it is given",
         "smart_{}.jsonl": "talk: the smart-turn shadow log, off unless a dir is set",
     }

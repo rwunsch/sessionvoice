@@ -268,7 +268,7 @@ class Watchdog:
         self._row(why, waited, stalled)
         for pid in self._child_pids():
             try:
-                self._kill(pid, signal.SIGKILL)
+                self._kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))   # Windows has one kill
                 _say(f"SIGKILL streaming child pid {pid}")
             except (ProcessLookupError, PermissionError):
                 pass
