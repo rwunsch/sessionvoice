@@ -302,8 +302,8 @@ def _alive(pid: int) -> bool:
 
 def _file_pid(path: str) -> Optional[int]:
     try:
-        d = json.loads(Path(path).read_text())
-    except (OSError, ValueError, UnicodeDecodeError):
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return None
     p = d.get("pid") if isinstance(d, dict) else None
     return p if type(p) is int and p > 0 else None
@@ -331,11 +331,12 @@ class Writer:
         try:
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
             try:
-                os.fchmod(fd, 0o644)
+                if hasattr(os, "fchmod"):       # not on Windows before Python 3.13
+                    os.fchmod(fd, 0o644)
                 os.write(fd, data)
             finally:
                 os.close(fd)
-            os.rename(tmp, path)
+            os.replace(tmp, path)            # over the old file, on Windows too
             return True
         except OSError as e:
             _note(f"cannot write {path}: {e.strerror or e}")
