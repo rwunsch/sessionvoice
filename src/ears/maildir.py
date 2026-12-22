@@ -12,7 +12,8 @@ leave a box 0755 under the usual umask:
 - ``exist_ok=True`` never touches a directory that is already there, so a box made
   0755 once stays 0755.
 
-So each level is made with ``mode=0o700`` and then chmodded, and a box that already
+So each level is made by ``sessionplatform.private`` (0700 whatever the umask; on Windows
+an access list that names the account, not only the folder's owner), and a box that already
 exists with another mode is repaired. The box's parents (the mail root and the folder
 boxes live in) are sessionmail's: they are NEVER made here (SM 0.3.3, the mail root
 move: a folder of ours under the root could make an old root look real on a fresh
@@ -24,6 +25,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+
+try:
+    from sessionplatform.private import mkdir as _mkdir
+except ImportError:  # run with -S (bin/mouth-timeline, no site-packages): POSIX, a chmod below
+    def _mkdir(d) -> None:
+        os.mkdir(d, 0o700)
 
 DIR_MODE = 0o700
 SUBDIRS = ("tmp", "new", "cur")
@@ -41,7 +48,11 @@ def private(box: str | os.PathLike) -> list[Path]:
     box = Path(box)
     changed: list[Path] = []
     for d in (box, *(box / s for s in SUBDIRS)):
-        d.mkdir(parents=False, exist_ok=True, mode=DIR_MODE)
+        try:
+            _mkdir(d)
+        except FileExistsError:
+            if not d.is_dir():
+                raise
         if (d.stat().st_mode & 0o777) != DIR_MODE:
             d.chmod(DIR_MODE)
             changed.append(d)
