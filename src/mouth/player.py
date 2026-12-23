@@ -208,8 +208,29 @@ def _log_dir(item: dict) -> Optional[Path]:
     return Path(item["log_dir"]) if item.get("log_dir") else None
 
 
+#: utt -> (when the hold first said "not yet", its reason): how long a line waited for the
+#: user's turn, on its saying/said rows as held_s / held_why (V280: request -> playback
+#: start was 2-40 s while the TTS's first audio came in 0.4-1 s; this says how much of it
+#: was the hold). In memory only; an entry goes when its line's said row is written.
+_HELD_SINCE: dict = {}
+
+
+def _note_held(x: dict, verdict) -> None:
+    utt = x.get("utt")
+    if utt and utt not in _HELD_SINCE:
+        _HELD_SINCE[utt] = (time.time(), getattr(verdict, "detail", None) or str(verdict))
+
+
+def _held(item: dict, final: bool = False) -> dict:
+    got = (_HELD_SINCE.pop if final else _HELD_SINCE.get)(item.get("utt"), None)
+    if not got:
+        return {}
+    since, why = got
+    return {"held_s": round(time.time() - since, 2), "held_why": why}
+
+
 def _common(item: dict) -> dict:
-    return {"utt": item["utt"], "voice": item.get("voice"), "backend": item.get("backend"),
+    return {**_held(item), "utt": item["utt"], "voice": item.get("voice"), "backend": item.get("backend"),
             "backend_asked": item.get("backend_asked"), "pan": item.get("pan"),
             # the rung that chose the device (mouth.resolve_device): flag, mail, call,
             # env, settings or default; the device itself is the caller's
@@ -281,6 +302,7 @@ def _said(item: dict, **fields) -> dict:
         from . import notice
         fields["notice"] = notice.dropped(item, fields)
     rec = heard.said(**fields)
+    _HELD_SINCE.pop(item.get("utt"), None)   # its wait is on this row; the line is done
     maillog.entry(item, "said", rec)
     return rec
 
@@ -809,6 +831,7 @@ def _next(d: Path, q: "_box.Queue", beds: "Optional[_bed.Beds]" = None) -> tuple
                                                  detail=getattr(verdict, "detail", None)))
                 continue
             if verdict != "play":
+                _note_held(x, verdict)
                 held = True
                 continue
         if _bed.is_file(x):
