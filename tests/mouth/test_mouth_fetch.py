@@ -88,7 +88,8 @@ def test_a_source_with_no_scheme_at_its_start_is_a_path(source):
     ("file:///a/b.wav?x=1#t=3", "/a/b.wav"),
 ])
 def test_a_file_url_names_the_decoded_local_path(url, path):
-    assert fetch.classify(url) == ("file", path)
+    kind, where = fetch.classify(url)
+    assert (kind, Path(where)) == ("file", Path(path))
 
 
 @pytest.mark.parametrize("url", ["https://", "http:///x.mp3", "https://[::1/x.mp3",

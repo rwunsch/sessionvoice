@@ -89,3 +89,16 @@ def test_a_file_url_names_the_file_on_this_host(tmp_path):
     song.write_bytes(b"x")
     kind, where = fetch.classify(song.as_uri())
     assert kind == "file" and os.path.samefile(where, song)
+
+
+def test_a_said_record_in_use_is_looked_at_again_on_windows(tmp_path, monkeypatch):
+    done = tmp_path / "u.json"
+    done.write_text('{"a": 1}')
+
+    def busy(self, *a, **k):
+        raise PermissionError(13, "in use")
+    monkeypatch.setattr(mouth, "WINDOWS", True)
+    with monkeypatch.context() as m:
+        m.setattr(type(done), "unlink", busy)
+        assert mouth._take_done(done) is None
+    assert mouth._take_done(done) == {"a": 1} and not done.exists()

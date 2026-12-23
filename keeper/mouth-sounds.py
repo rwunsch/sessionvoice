@@ -195,6 +195,18 @@ def tone(sr, notes, vol):
     return np.concatenate(parts).astype(np.float32)
 
 
+#: Native Windows alone: there this runs on the package's own python (Task Scheduler), so the
+#: package names the devices: one entry each (WASAPI), and the default as Windows has it now.
+portdev = winaudio = None
+if os.name == "nt":
+    from ears import portdev, winaudio
+
+
+def _windows_default():
+    d = (winaudio.snapshot() or {}).get("default_output")
+    return (d["uid"], d["name"]) if d else None
+
+
 _ca = None
 
 
@@ -239,7 +251,7 @@ def default_output():
         if cmd:
             name = subprocess.run(shlex.split(cmd), capture_output=True, text=True, timeout=5).stdout.strip()
             return (None, name) if name else None
-        return _coreaudio_default()
+        return _windows_default() if winaudio else _coreaudio_default()
     except Exception:  # a failed query must not cost a sound
         return None
 
@@ -267,9 +279,14 @@ _fails = 0
 
 def _out(snd):
     """Play once; the name of the device PortAudio opened."""
-    dev = sd.query_devices(kind="output")
+    at, args = None, {}
+    if portdev:
+        at, dev = portdev.output(sd)
+        args = {"device": at, **portdev.stream_args(sd)}
+    else:
+        dev = sd.query_devices(kind="output")
     sr = int(dev["default_samplerate"])
-    sd.play(tone(sr, snd["notes"], snd.get("volume", 0.08)), sr, blocking=True)
+    sd.play(tone(sr, snd["notes"], snd.get("volume", 0.08)), sr, blocking=True, **args)
     return dev["name"]
 
 

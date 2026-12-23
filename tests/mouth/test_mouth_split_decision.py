@@ -569,7 +569,8 @@ def test_spawn_starts_mouth_split_detached(tmp_path, monkeypatch):
     assert _split.spawn(song, d) == 4242
     (argv, kw), = calls
     assert argv == [sys.executable, "-m", "mouth", "split", str(song)]
-    assert kw["start_new_session"] is True
+    from sessionplatform import procs
+    assert procs.DETACHED.items() <= kw.items()          # a new session; Windows: its own group
     assert kw["stdin"] is _split.subprocess.DEVNULL
     assert kw["env"]["MOUTH_DIR"] == str(d)
     assert (log_dir() / "split.log").exists()           # the voice log folder (EARS-483)

@@ -115,6 +115,13 @@ def test_the_mouth_and_the_mic_check_ask_winaudio(win, monkeypatch, tmp_path):
     assert mic_check.inputs(path=tmp_path / "none.json", profiler=lambda t: pytest.fail("Mac only")) == ["input"]
 
 
+def test_an_output_is_found_once_by_its_full_name_and_the_default_is_windows_own(win):
+    assert portdev.output(win) == (2, win.DEVICES[2])
+    assert portdev.output(win, "Speakers (Realtek(R) Audio)") == (2, win.DEVICES[2])
+    with pytest.raises(LookupError, match="no output device 'AirPods'"):
+        portdev.output(win, "AirPods")
+
+
 def test_every_reader_of_the_default_device_asks_the_one_that_is_opened(win, monkeypatch):
     """MME is PortAudio's own default there: another endpoint maybe, its name cut at 31."""
     from ears import heard

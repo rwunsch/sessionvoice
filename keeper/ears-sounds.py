@@ -196,8 +196,21 @@ def global_allow() -> bool:
     return _g
 
 
+#: Native Windows alone: there this runs on the package's own python (Task Scheduler), so the
+#: package names the devices: one entry each (WASAPI), and the default as Windows has it now.
+portdev = winaudio = None
+if os.name == "nt":
+    from ears import portdev, winaudio
+
+
+def _windows_default():
+    d = (winaudio.snapshot() or {}).get("default_output")
+    return (d["uid"], d["name"]) if d else None
+
+
 def outputs() -> list[str]:
-    return [d["name"] for d in sd.query_devices() if d["max_output_channels"] > 0]
+    devs = [d for _, d in portdev.devices(sd)] if portdev else sd.query_devices()
+    return [d["name"] for d in devs if d["max_output_channels"] > 0]
 
 
 _ca = None
@@ -245,7 +258,7 @@ def default_output() -> tuple[int | None, str] | None:
         if cmd:
             name = subprocess.run(shlex.split(cmd), capture_output=True, text=True, timeout=5).stdout.strip()
             return (None, name) if name else None
-        return _coreaudio_default()
+        return _windows_default() if winaudio else _coreaudio_default()
     except Exception:  # a failed query must not cost a sound
         return None
 
@@ -297,7 +310,7 @@ def wave(sr: int, freq: float, ms: float, volume: float) -> np.ndarray:
 
 
 CALL_RATE = 48000   # what a call leg mixes at; wave() is made at it, never resampled
-held = HeldStream(sd)   # the ONE local output stream
+held = HeldStream(sd, args=portdev.stream_args(sd) if portdev else None)   # the ONE local output stream
 
 
 def _play(out: str | None, snd: dict, label: str = "sound") -> str:
@@ -308,7 +321,13 @@ def _play(out: str | None, snd: dict, label: str = "sound") -> str:
         call_sound(out, wave(CALL_RATE, snd.get("freq", 1320), snd.get("ms", 45), snd.get("volume", 0.25)),
                    CALL_RATE, label)
         return out
-    dev = sd.query_devices(out, "output") if out else sd.query_devices(kind="output")
+    if portdev:
+        try:
+            out, dev = portdev.output(sd, out)
+        except LookupError as x:
+            raise sd.PortAudioError(str(x)) from None
+    else:
+        dev = sd.query_devices(out, "output") if out else sd.query_devices(kind="output")
     sr = int(dev["default_samplerate"])
     held.write(out, dev["name"], sr, wave(sr, snd.get("freq", 1320), snd.get("ms", 45), snd.get("volume", 0.25)))
     return dev["name"]

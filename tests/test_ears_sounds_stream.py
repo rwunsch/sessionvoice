@@ -65,7 +65,9 @@ class Rig:
                         FAKE_SD_LOG=str(t / "sd.log"), FAKE_SD_DEVICES=str(t / "devices"),
                         FAKE_SD_DEFAULT=str(t / "default"), FAKE_SD_FAIL=fail,
                         EARS_SOUNDS_HEARD_DIR=str(self.heard), NOTIFY_GLOBAL=str(t / "no-global.json"),
-                        EARS_SOUNDS_DEFAULT_CMD=f"cat {t / 'default'}", **(env or {}))
+                        EARS_SOUNDS_DEFAULT_CMD=f"{Path(sys.executable).as_posix()} {(FAKE / 'cat.py').as_posix()} "
+                                                f"{(t / 'default').as_posix()}",
+                        EARS_AUDIO_OS="Darwin", **(env or {}))       # the fake has one list, as macOS
         self.args = ["--settings", str(self.settings), "--sound-log", str(t / "sounds.jsonl"),
                      "--stop-file", str(t / "STOP")]
         self.seq = 0

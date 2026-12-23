@@ -34,8 +34,9 @@ BLOCK_S = 0.02   # the callback's block, as a time: fewer wakeups while nothing 
 class HeldStream:
     """ONE sd.OutputStream, opened on the first blip, reopened only when the device changes."""
 
-    def __init__(self, sd, *, slack_s: float = 1.0, block_s: float = BLOCK_S):
+    def __init__(self, sd, *, slack_s: float = 1.0, block_s: float = BLOCK_S, args: dict | None = None):
         self.sd = sd
+        self.args = args or {}      # more for OutputStream (Windows: shared, any rate)
         self.block_s = block_s
         self.slack_s = slack_s      # beyond the blip's own length, before the device counts as lost
         self.stream = None
@@ -70,7 +71,8 @@ class HeldStream:
     def _open(self, device, samplerate: int, key) -> None:
         self.close()
         s = self.sd.OutputStream(device=device, samplerate=samplerate, channels=1, dtype="float32",
-                                 blocksize=max(1, round(samplerate * self.block_s)), callback=self._callback)
+                                 blocksize=max(1, round(samplerate * self.block_s)), callback=self._callback,
+                                 **self.args)
         self.opens += 1          # counted once PortAudio opened it, whether or not it starts
         try:
             s.start()

@@ -43,6 +43,20 @@ def default(sd, kind: str) -> Optional[int]:
     return _wasapi(sd)[1][f"default_{kind}_device"] if on_windows() else None
 
 
+def output(sd, name: Optional[str] = None) -> tuple[Optional[int], dict]:
+    """``(index to open, info)`` of the output called NAME, or of the default one. The index
+    is None where PortAudio's own default is the one to open. LookupError: there is none."""
+    if name is not None:
+        for i, d in devices(sd):
+            if d["max_output_channels"] > 0 and d["name"] == name:
+                return i, d
+        raise LookupError(f"no output device {name!r}")
+    i = default(sd, "output")
+    if i is not None and i < 0:
+        raise LookupError("no default output device")
+    return i, sd.query_devices(kind="output") if i is None else sd.query_devices(i)
+
+
 def stream_args(sd) -> dict:
     """More keyword arguments for ``InputStream`` and ``OutputStream``."""
     if not on_windows():

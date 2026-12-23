@@ -516,8 +516,13 @@ def _wait_unlock(lock: Optional[tuple[int, Path]]) -> None:
 def _take_done(done: Path) -> Optional[dict]:
     if not done.exists():
         return None
-    rec = json.loads(done.read_text(encoding="utf-8"))
-    done.unlink(missing_ok=True)
+    try:
+        rec = json.loads(done.read_text(encoding="utf-8"))
+        done.unlink(missing_ok=True)
+    except PermissionError:
+        if WINDOWS:       # someone has it open (a virus scanner): the caller looks again
+            return None
+        raise
     return rec
 
 
