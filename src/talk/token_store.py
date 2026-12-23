@@ -37,6 +37,13 @@ from pathlib import Path
 
 from ears import heard
 
+#: Windows reports uid 0 and mode 0777 for everything. What keeps others out there is the
+#: folder's access list, set when it is made (sessionplatform.private); a folder that was
+#: there before is not judged.
+WINDOWS = os.name == "nt"
+_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_BINARY = getattr(os, "O_BINARY", 0)
+
 DIR_NAME = "talk"
 FILE_NAME = "token"
 NBYTES = 32                                  # secrets.token_urlsafe(32): 43 characters, 256 bits
@@ -65,6 +72,11 @@ def _mode(st) -> str:
 
 def _check_dir(d: Path, what: str = "token directory") -> None:
     """Refuse a token directory that is not ours alone (0700, owned by the euid, not a symlink)."""
+    if WINDOWS:
+        if d.is_symlink() or not d.is_dir():
+            raise TokenError(f"{what} {d} is not a directory (a symlink or a file); "
+                             f"remove it and run `{ROTATE}`")
+        return
     try:
         fd = os.open(str(d), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     except OSError as e:
@@ -95,19 +107,26 @@ def _ensure_dir(d: Path, what: str = "token directory") -> None:
     """Make the token directory 0700 if it is missing, then check it."""
     d.parent.mkdir(parents=True, exist_ok=True)
     try:
-        os.mkdir(str(d), 0o700)
+        if WINDOWS:
+            from sessionplatform import private      # only there: this file is stdlib alone
+            private.mkdir(d)
+        else:
+            os.mkdir(str(d), 0o700)
     except FileExistsError:
         pass
     else:
-        os.chmod(str(d), 0o700)              # the umask may have taken bits; it never adds any
+        if not WINDOWS:
+            os.chmod(str(d), 0o700)          # the umask may have taken bits; it never adds any
     _check_dir(d, what)
 
 
 def _read(p: Path) -> str:
     """Read and check the token file. Raises FileNotFoundError if it is missing,
     TokenError if it is refused."""
+    if WINDOWS and p.is_symlink():
+        raise TokenError(f"token file {p} is a symlink; remove it and run `{ROTATE}`")
     try:
-        fd = os.open(str(p), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fd = os.open(str(p), os.O_RDONLY | _NOFOLLOW | getattr(os, "O_NONBLOCK", 0) | _BINARY)
     except OSError as e:
         if e.errno == errno.ELOOP:
             raise TokenError(f"token file {p} is a symlink; remove it and run `{ROTATE}`") from None
@@ -116,10 +135,10 @@ def _read(p: Path) -> str:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             raise TokenError(f"token file {p} is not a regular file; remove it and run `{ROTATE}`")
-        if st.st_uid != os.geteuid():
+        if not WINDOWS and st.st_uid != os.geteuid():
             raise TokenError(f"token file {p} is owned by uid {st.st_uid}, not this user (uid "
                              f"{os.geteuid()}); remove it and run `{ROTATE}`")
-        if stat.S_IMODE(st.st_mode) & 0o077:
+        if not WINDOWS and stat.S_IMODE(st.st_mode) & 0o077:
             raise TokenError(f"token file {p} is mode {_mode(st)}; it must be 0600: chmod 600 {p}, "
                              f"then run `{ROTATE}` (a token that was readable may be known)")
         raw = os.read(fd, MAX_BYTES + 1)
@@ -128,6 +147,8 @@ def _read(p: Path) -> str:
     text = raw.decode("ascii", "replace")
     if text.endswith("\n"):
         text = text[:-1]
+        if WINDOWS and text.endswith("\r"):      # an editor's line end there
+            text = text[:-1]
     if len(raw) > MAX_BYTES or not TOKEN.fullmatch(text):
         raise TokenError(f"token file {p} does not hold a talk token (43 or more of A-Z a-z 0-9 _ -); "
                          f"run `{ROTATE}`")
@@ -137,9 +158,10 @@ def _read(p: Path) -> str:
 def _write_temp(d: Path, token: str) -> Path:
     """Write ``token`` to a fresh 0600 temporary file in ``d`` and fsync it; return its path."""
     tmp = d / f".{FILE_NAME}.{os.getpid()}.{secrets.token_hex(8)}.tmp"
-    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NOFOLLOW | _BINARY, 0o600)
     try:
-        os.fchmod(fd, 0o600)                 # exactly 0600, whatever the umask
+        if not WINDOWS:
+            os.fchmod(fd, 0o600)             # exactly 0600, whatever the umask
         data = (token + "\n").encode("ascii")
         while data:
             data = data[os.write(fd, data):]
@@ -160,6 +182,8 @@ def _unlink(p: Path) -> None:
 
 
 def _sync_dir(d: Path) -> None:
+    if WINDOWS:                              # a folder cannot be opened, so not synced either
+        return
     fd = os.open(str(d), os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(fd)

@@ -73,3 +73,11 @@ def test_a_waiters_lock_file_is_gone_after_the_wait(tmp_path, monkeypatch, windo
     assert (tmp_path / "done" / "u1.wait").exists()
     mouth._wait_unlock(lock)
     assert not (tmp_path / "done" / "u1.wait").exists()
+
+
+def test_a_key_full_of_line_feeds_is_kept_as_it_is(tmp_path, monkeypatch):
+    """Windows wrote each 0x0A as two bytes: a random key was then no key, and the mouth
+    refused every line for good (a chance of 1 in 9 at each first use)."""
+    from mouth import box
+    monkeypatch.setattr(box.secrets, "token_bytes", lambda n: b"\n\r\x1a\x00" * (n // 4))
+    assert box._key(tmp_path, create=True) == b"\n\r\x1a\x00" * 8 == box._key(tmp_path)

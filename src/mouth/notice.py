@@ -146,7 +146,7 @@ from pathlib import Path
 from typing import Optional
 
 from ears import boxes, envnames, message_bin
-from .paths import OPEN_NOFOLLOW, OPEN_SAFE
+from .paths import OPEN_BINARY, OPEN_NOFOLLOW, OPEN_SAFE
 
 NOTICE_VAR = "MOUTH_NOTICE"
 #: The command notices go through (its name and meaning kept):
@@ -930,7 +930,7 @@ def _observe_run(ok: bool, channel: str, after: int) -> tuple[Optional[str], int
         return None, 0
     if channel != "off":
         path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(str(path), os.O_RDWR | os.O_CREAT | OPEN_NOFOLLOW, 0o600)
+    fd = os.open(str(path), os.O_RDWR | os.O_CREAT | OPEN_NOFOLLOW | OPEN_BINARY, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         try:

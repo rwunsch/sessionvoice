@@ -301,7 +301,7 @@ def append(kind: str,
         })
         line = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
         path = log_path(directory=d)
-        fd = os.open(str(path), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        fd = os.open(str(path), os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
         try:
             written = os.write(fd, line)
             if written != len(line):  # never seen on a local disk; say so if it is

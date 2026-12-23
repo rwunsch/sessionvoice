@@ -90,7 +90,7 @@ except ImportError:  # run with -S (bin/mouth-timeline, no site-packages): POSIX
 from ears import boxes, envnames, message_bin, operator_config
 from ears.maildir import private as _private_maildir
 
-from .paths import default_mouth_dir, mouth_dir, swap
+from .paths import OPEN_BINARY, default_mouth_dir, mouth_dir, swap
 from .voices import _pct, default_voice
 
 DEFAULT_RANK = 50.0
@@ -460,7 +460,7 @@ def _key(bx: Path, create: bool = False) -> Optional[bytes]:
         return k if len(k) == _KEY_LEN else None
     tmp = Path(bx) / f"{KEY_NAME}.{os.getpid()}.{secrets.token_hex(6)}.part"
     try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | OPEN_BINARY, 0o600)
         try:
             os.write(fd, secrets.token_bytes(_KEY_LEN))
         finally:

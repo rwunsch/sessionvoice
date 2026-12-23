@@ -14,6 +14,9 @@ WINDOWS = os.name == "nt"
 #: symlink, and (OPEN_SAFE) never waiting on a FIFO. Windows has neither flag.
 OPEN_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 OPEN_SAFE = OPEN_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
+#: What an ``os.open`` adds when ``os.write`` or ``os.read`` follows: the bytes as they are.
+#: Windows otherwise writes each 0x0A as two bytes (a random key was 33 long once in nine).
+OPEN_BINARY = getattr(os, "O_BINARY", 0)
 
 
 def default_mouth_dir() -> Path:
