@@ -71,7 +71,7 @@ def _run(argv: list, environ: Optional[Mapping[str, str]], timeout: float):
         raise NoMessage(NO_MESSAGE)
     env = dict(os.environ if environ is None else environ)
     try:
-        r = subprocess.run([msg, *argv], capture_output=True, text=True, timeout=timeout,
+        r = subprocess.run([msg, *argv], capture_output=True, encoding="utf-8", errors="replace", timeout=timeout,
                            env=env, stdin=subprocess.DEVNULL, check=False)
     except (OSError, subprocess.SubprocessError):
         return None

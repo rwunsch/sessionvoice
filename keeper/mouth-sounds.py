@@ -136,7 +136,7 @@ def mouth_box() -> Path:
     msg = _ears_module("message_bin").find()
     if msg:
         try:
-            r = subprocess.run([msg, "path", "mouth"], capture_output=True, text=True, timeout=15)
+            r = subprocess.run([msg, "path", "mouth"], capture_output=True, encoding="utf-8", errors="replace", timeout=15)
         except (OSError, subprocess.SubprocessError):
             r = None
         if r is not None and r.returncode == 0 and r.stdout.strip():

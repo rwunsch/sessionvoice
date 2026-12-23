@@ -2473,7 +2473,7 @@ def _message_setup(argv: list[str], runs: tuple[str, Path] | None = None
     if not msg:
         return None
     try:
-        r = subprocess.run([msg, "setup", *argv], capture_output=True, text=True, timeout=60,
+        r = subprocess.run([msg, "setup", *argv], capture_output=True, encoding="utf-8", errors="replace", timeout=60,
                            env=_setup_env(runs), stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         return None
