@@ -252,6 +252,7 @@ def test_a_blank_env_key_falls_through_to_the_file(fenced, monkeypatch, value):
 # -- refused files: no key, one path-only warning ---------------------------------------
 
 @pytest.mark.parametrize("mode", [0o644, 0o640, 0o604, 0o660, 0o601, 0o610, 0o704])
+@pytest.mark.skipif(os.name == "nt", reason="owner and mode are not judged on Windows")
 def test_a_key_file_others_may_read_is_refused(fenced, monkeypatch, capfd, mode):
     _write(fenced, FILE_KEY, mode)
     monkeypatch.setenv("OPENAI_API_KEY", OTHER_KEY)
@@ -260,6 +261,7 @@ def test_a_key_file_others_may_read_is_refused(fenced, monkeypatch, capfd, mode)
     assert keys.stt_key(URL_OPENAI) == OTHER_KEY          # refused = no key, as with no file
 
 
+@pytest.mark.skipif(os.name == "nt", reason="owner and mode are not judged on Windows")
 def test_a_key_file_owned_by_someone_else_is_refused(fenced, monkeypatch, capfd):
     """st_uid != os.getuid(), measured on the open file (a mocked fstat: no chown here)."""
     path = _write(fenced, FILE_KEY)
@@ -286,7 +288,8 @@ def test_a_key_file_that_is_a_directory_is_refused(fenced, capfd):
     _assert_refused(capfd, "is not a regular file")
 
 
-@pytest.mark.skipif(os.getuid() == 0, reason="root reads a mode-000 file")
+@pytest.mark.skipif(getattr(os, "getuid", lambda: 1)() == 0, reason="root reads a mode-000 file")
+@pytest.mark.skipif(os.name == "nt", reason="owner and mode are not judged on Windows")
 def test_a_key_file_that_cannot_be_opened_is_refused(fenced, capfd):
     p = _write(fenced, FILE_KEY, 0o000)
     try:

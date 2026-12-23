@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from ears import portdev
+
 from . import canplay, coreaudio, output
 
 
@@ -31,7 +33,9 @@ def _portaudio_default() -> Optional[str]:
     try:
         sd = output._sd()
         with output._PA:
-            idx = sd.default.device[1]
+            idx = portdev.default(sd, "output")
+            if idx is None:
+                idx = sd.default.device[1]
             if idx is None or idx < 0:
                 return None
             return sd.query_devices(idx)["name"] or None

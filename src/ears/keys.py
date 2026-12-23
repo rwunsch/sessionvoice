@@ -57,6 +57,8 @@ def openai_key(url: str) -> Optional[str]:
 
 #: Bigger than any key: a file this size is not one, and is not read whole.
 KEY_FILE_MAX = 64 * 1024
+WINDOWS = os.name == "nt"
+
 #: The refusals already printed, so a refused file warns once, not once a line.
 _KEY_FILE_WARNED: set = set()
 
@@ -72,7 +74,9 @@ def key_file(path: Path, who: str) -> Optional[str]:
     starting ``who:``, that names the path and why, never the key. The checks
     are made on the open file (``fstat``), so a file swapped between the check
     and the read is not read. Outer whitespace is stripped; an empty file is
-    no key.
+    no key. On Windows owner and mode are not judged: it reports uid 0 and mode 0666
+    for every file, and a file under the user's profile is closed to other users by
+    the folder's access list. Nothing here checks that list.
     """
     import stat
 
@@ -86,10 +90,10 @@ def key_file(path: Path, who: str) -> Optional[str]:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             return _key_file_refused(path, "is not a regular file", st, who=who)
-        if st.st_uid != os.getuid():
+        if not WINDOWS and st.st_uid != os.getuid():
             return _key_file_refused(
                 path, f"is owned by uid {st.st_uid}, not by you (uid {os.getuid()})", st, who=who)
-        if st.st_mode & 0o077:
+        if not WINDOWS and st.st_mode & 0o077:
             return _key_file_refused(
                 path, f"has mode {stat.S_IMODE(st.st_mode):o}, so others may read it (chmod 600 it)",
                 st, who=who)

@@ -362,7 +362,14 @@ def input_device_name() -> Optional[str]:
     """
     try:
         import sounddevice as sd  # type: ignore
-        info = sd.query_devices(kind="input")
+        try:
+            from . import portdev
+            at = portdev.default(sd, "input")      # Windows: WASAPI's, with its full name
+        except ImportError:                        # this file alone, under another python
+            at = None
+        if at is not None and at < 0:
+            return None
+        info = sd.query_devices(kind="input") if at is None else sd.query_devices(at)
         name = info.get("name") if isinstance(info, dict) else None
         return str(name) if name else None
     except Exception:

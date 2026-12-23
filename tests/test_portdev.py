@@ -1,5 +1,7 @@
 """On Windows the ears and the mouth use PortAudio's WASAPI devices only (ears.portdev)."""
 
+import sys
+
 import pytest
 
 from ears import mic_check, portdev, pulse, winaudio
@@ -111,3 +113,14 @@ def test_the_mouth_and_the_mic_check_ask_winaudio(win, monkeypatch, tmp_path):
     assert (coreaudio.default_output_name(), coreaudio.default_input_name()) == ("Speakers", "Mic")
     assert coreaudio.output_volume() == 0.5 and coreaudio.output_muted() is True
     assert mic_check.inputs(path=tmp_path / "none.json", profiler=lambda t: pytest.fail("Mac only")) == ["input"]
+
+
+def test_every_reader_of_the_default_device_asks_the_one_that_is_opened(win, monkeypatch):
+    """MME is PortAudio's own default there: another endpoint maybe, its name cut at 31."""
+    from ears import heard
+    from mouth import canplay, devices
+    monkeypatch.setitem(sys.modules, "sounddevice", win)
+    monkeypatch.setattr(canplay, "_sd", lambda: win)
+    assert heard.input_device_name() == win.query_devices(portdev.default(win, "input"))["name"]
+    assert devices._portaudio_default() == win.query_devices(portdev.default(win, "output"))["name"]
+    canplay.check("default")

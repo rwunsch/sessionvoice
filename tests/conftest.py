@@ -306,3 +306,15 @@ def pytest_terminal_summary(terminalreporter):
     # ...and the private-word guards' skip, counted, when the private scan list is not set
     # (EARS-406, tests/_scanlist.py): a guard that cannot run says so, never passes quietly.
     _scanlist.summary(terminalreporter)
+
+
+if os.name == "nt":
+    # A test that moves HOME moves the home folder. Windows names it USERPROFILE (Path.home and
+    # expanduser read that one), so there both move, and both come back.
+    _setenv = pytest.MonkeyPatch.setenv
+
+    def _setenv_home(self, name, value, prepend=None):
+        _setenv(self, name, value, prepend)
+        if name == "HOME":
+            _setenv(self, "USERPROFILE", value, prepend)
+    pytest.MonkeyPatch.setenv = _setenv_home

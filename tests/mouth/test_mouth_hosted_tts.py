@@ -1051,6 +1051,7 @@ def _assert_refused(capfd, why: str):
 
 
 @pytest.mark.parametrize("mode", [0o644, 0o640, 0o604, 0o660, 0o606, 0o601, 0o610, 0o704])
+@pytest.mark.skipif(os.name == "nt", reason="owner and mode are not judged on Windows")
 def test_a_key_file_others_may_read_is_refused_with_a_path_only_warning(mode, capfd, monkeypatch):
     _write_key_file(FAKE_KEY, mode)
     monkeypatch.setenv("OPENAI_API_KEY", OTHER_KEY)
@@ -1060,6 +1061,7 @@ def test_a_key_file_others_may_read_is_refused_with_a_path_only_warning(mode, ca
     assert backends.tts_key(OPENAI_URL) == OTHER_KEY      # refused = no key, exactly as before
 
 
+@pytest.mark.skipif(os.name == "nt", reason="owner and mode are not judged on Windows")
 def test_a_key_file_owned_by_someone_else_is_refused(capfd, monkeypatch):
     """st_uid != os.getuid(), measured on the open file (a mocked fstat: no chown here)."""
     path = _write_key_file(FAKE_KEY)
@@ -1086,7 +1088,7 @@ def test_a_key_file_that_is_a_directory_is_refused(capfd):
     _assert_refused(capfd, "is not a regular file")
 
 
-@pytest.mark.skipif(os.getuid() == 0, reason="root reads a mode-000 file")
+@pytest.mark.skipif(getattr(os, "getuid", lambda: 1)() == 0, reason="root reads a mode-000 file")
 def test_a_key_file_that_cannot_be_read_is_refused(capfd):
     _write_key_file(FAKE_KEY, 0o000)
     try:

@@ -37,6 +37,8 @@ import sys
 from contextlib import contextmanager
 from typing import Iterator, Optional
 
+from ears import portdev
+
 
 class DeviceAbsent(RuntimeError):
     """The line's output device is not there to open (``said reason=device-absent``)."""
@@ -181,8 +183,12 @@ def check(device: str) -> None:
         return
     with asking_portaudio():
         sd = _sd()
-        devs = sd.query_devices()
-        default_out = sd.default.device[1] if device == "default" else None
+        devs = [d for _, d in portdev.devices(sd)]
+        default_out = None
+        if device == "default":
+            default_out = portdev.default(sd, "output")
+            if default_out is None:
+                default_out = sd.default.device[1]
     if not any(d["max_output_channels"] > 0 for d in devs):
         raise NoOutputDevice(no_output_line())
     if device == "default" and (default_out is None or default_out < 0):
