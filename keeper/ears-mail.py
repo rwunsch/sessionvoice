@@ -234,7 +234,7 @@ def load_rules(path, only):
     A PATH that is unset or missing gives the --seats seats only, with the defaults."""
     conf = {}
     if path and os.path.exists(path):
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             conf = json.load(f)
     return rules_of(conf, only)
 
@@ -336,7 +336,7 @@ class WakeRules:
         return (st.st_mtime_ns, st.st_size, st.st_ino)
 
     def _load(self):
-        with open(self.path) as f:      # never load_rules: a file gone since the stat
+        with open(self.path, encoding="utf-8") as f:      # never load_rules: a file gone since the stat
             conf = json.load(f)         # is a failure (OSError), not "no seats"
         return rules_of(conf, self.only)
 
@@ -1210,7 +1210,7 @@ def _keeper_saved(path):
     """The keeper's saved run (mail_alert in PATH), or None: missing or malformed starts a
     fresh run, as --state does for turn mail."""
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             st = json.load(f)
     except (OSError, ValueError):
         return None
@@ -1221,7 +1221,7 @@ def _keeper_save(path, alert):
     """'' once the run is saved in PATH, else why not (it is said, never fatal)."""
     tmp = f"{path}.tmp"
     try:
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"mail_alert": alert.state()}, f)
         os.replace(tmp, path)
     except OSError as e:
@@ -1964,7 +1964,7 @@ def main(argv=None):
     saved, saved_bots, saved_alert = {}, {}, None
     if a.state and os.path.exists(a.state):
         try:
-            st = json.load(open(a.state))
+            st = json.load(open(a.state, encoding="utf-8"))
             saved, saved_bots = st.get("offsets", {}), st.get("call_bots") or {}
             saved_alert = st.get("mail_alert")     # this run of failed sends, across restarts
         except (ValueError, AttributeError):
@@ -1988,7 +1988,7 @@ def main(argv=None):
     def save():
         if a.state:
             tmp = a.state + ".tmp"
-            with open(tmp, "w") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"offsets": offsets,
                            **({"call_bots": calls.state()} if calls is not None else {}),
                            "mail_alert": alert.state()}, f)
@@ -2043,7 +2043,7 @@ def main(argv=None):
             line = json.dumps(out)
             print(line, flush=True)
             if a.fire_log:
-                with open(os.path.expanduser(a.fire_log), "a") as f:
+                with open(os.path.expanduser(a.fire_log), "a", encoding="utf-8") as f:
                     f.write(line + "\n")
 
     room_to = (f"every finished turn To and From {a.sender}+{a.room}@{a.domain}"

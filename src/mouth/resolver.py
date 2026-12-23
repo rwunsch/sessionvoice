@@ -120,7 +120,7 @@ def _read_env_file(path: Path) -> Dict[str, str]:
     missing or unreadable file is no settings, never an error.
     """
     try:
-        lines = path.read_text().splitlines()
+        lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
         return {}
     out: Dict[str, str] = {}
@@ -337,10 +337,10 @@ def _resolve_transcript(wav_path: Path) -> str:
     """``<basename>.txt``, else ``default.txt``, else ``voice.md``'s ``transcript:``; else ''."""
     same_name = wav_path.with_suffix(".txt")
     if same_name.exists():
-        return same_name.read_text().strip()
+        return same_name.read_text(encoding="utf-8").strip()
     fallback = wav_path.parent / "default.txt"
     if fallback.exists():
-        return fallback.read_text().strip()
+        return fallback.read_text(encoding="utf-8").strip()
     return _transcript_from_voice_md(wav_path.parent / "voice.md")
 
 
@@ -360,7 +360,7 @@ def _voice_md_field(voice_md: Path, key: str) -> Optional[str]:
     if not voice_md.exists():
         return None
     try:
-        front = _extract_frontmatter(voice_md.read_text())
+        front = _extract_frontmatter(voice_md.read_text(encoding="utf-8"))
     except OSError:
         return None
     if front is None:
@@ -389,7 +389,7 @@ def _read_group_default(group_dir: Path) -> Optional[str]:
 def _read_description(voice_dir: Path) -> str:
     desc_path = voice_dir / "description.txt"
     if desc_path.exists():
-        return desc_path.read_text().strip()
+        return desc_path.read_text(encoding="utf-8").strip()
     return ""
 
 

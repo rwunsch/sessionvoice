@@ -181,7 +181,7 @@ def keep(item: dict, blocks: Iterable[np.ndarray], sample_rate: int, backend_nam
                 "kept_ts": _dt.datetime.fromtimestamp(now).astimezone().isoformat(timespec="seconds"),
                 "wav": str(wav)}
         ntmp = day / f".{utt}.json.tmp"
-        ntmp.write_text(json.dumps(meta, ensure_ascii=False) + "\n")
+        ntmp.write_text(json.dumps(meta, ensure_ascii=False) + "\n", encoding="utf-8")
         os.replace(ntmp, note)
         # Off the player's thread: a day's rmtree must not put a gap between lines.
         threading.Thread(target=maybe_prune, args=(root,), kwargs={"now": now},
@@ -227,7 +227,7 @@ def kept(root: Optional[Path] = None, voice: Optional[str] = None, last: Optiona
         notes = []
         for n in day.glob("*.json"):
             try:
-                meta = json.loads(n.read_text())
+                meta = json.loads(n.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
             if voice and meta.get("voice") != voice:
@@ -263,7 +263,7 @@ def find(utt: str, root: Optional[Path] = None) -> Optional[dict]:
     for day in days_:
         note = day / f"{utt}.json"
         try:
-            meta = json.loads(note.read_text())
+            meta = json.loads(note.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if not isinstance(meta, dict):

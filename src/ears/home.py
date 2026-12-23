@@ -509,7 +509,7 @@ def version() -> str:
     wheel from its metadata; ``unknown`` when neither can be read."""
     pp = Path(__file__).resolve().parents[2] / "pyproject.toml"
     try:
-        text = pp.read_text()
+        text = pp.read_text(encoding="utf-8")
         if re.search(r'^name\s*=\s*"sessionvoice"', text, re.M):
             m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
             if m:
@@ -940,7 +940,7 @@ def _checkout() -> Optional[Path]:
     if repo is None or me.parent.name != "ears" or me.parent.parent.name != "src":
         return None
     try:
-        if re.search(r'^name\s*=\s*"sessionvoice"', (repo / "pyproject.toml").read_text(), re.M):
+        if re.search(r'^name\s*=\s*"sessionvoice"', (repo / "pyproject.toml").read_text(encoding="utf-8"), re.M):
             return repo
     except (OSError, UnicodeDecodeError):
         pass
@@ -1054,7 +1054,7 @@ def asks_package(path) -> bool:
     plugin it belongs to asks the package: the predicate ``ears home migrate`` checks
     (design.md D7.3, refusal 3). A read, never a run; False when it cannot be read."""
     try:
-        return re.search(r"^ASKS_THE_PACKAGE = 1$", Path(path).read_text(), re.M) is not None
+        return re.search(r"^ASKS_THE_PACKAGE = 1$", Path(path).read_text(encoding="utf-8"), re.M) is not None
     except (OSError, UnicodeDecodeError):
         return False
 

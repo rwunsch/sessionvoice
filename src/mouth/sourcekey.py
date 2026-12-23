@@ -80,7 +80,7 @@ def _stat_of(st: os.stat_result) -> dict:
 
 def _read(path: Path) -> Optional[dict]:
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
@@ -152,7 +152,7 @@ def register(path, d: Optional[Path] = None) -> str:
     tmp = entry.with_name(f".{entry.name}.{os.getpid()}.{threading.get_ident()}.part")
     try:
         entry.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_text(json.dumps(rec) + "\n")
+        tmp.write_text(json.dumps(rec) + "\n", encoding="utf-8")
         os.replace(tmp, entry)
     except OSError as e:
         try:

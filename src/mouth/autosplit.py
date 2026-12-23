@@ -138,7 +138,7 @@ def _ahead_s(path: Path, d: Path, now: float) -> float:
         return 0.0
     for p in recs:
         try:
-            rec = json.loads(p.read_text())
+            rec = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if not isinstance(rec, dict) or rec.get("schema") != _split.RECORD_SCHEMA:

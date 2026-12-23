@@ -48,6 +48,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import unquote, urlsplit
+from urllib.request import url2pathname
 
 #: A scheme at the START of SOURCE. A ``://`` later on is part of a file name.
 _SCHEME = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*)://")
@@ -102,7 +103,7 @@ def classify(source: str) -> tuple[str, str]:
         if parts.netloc and host.lower() not in ("", "localhost"):
             raise ValueError(f"mouth: a file:// URL names this host only "
                              f"(file:///path), not {parts.netloc!r}")
-        return "file", unquote(parts.path)
+        return "file", url2pathname(parts.path) if os.name == "nt" else unquote(parts.path)
     if scheme in REMOTE_SCHEMES:
         try:
             host = urlsplit(source).hostname
@@ -292,7 +293,7 @@ def _write_json(path: Path, data: dict, tmp_root: Path) -> None:
     tmp_root.mkdir(parents=True, exist_ok=True)
     tmp = tmp_root / f"entry-{os.getpid()}-{secrets.token_hex(4)}.json"
     try:
-        tmp.write_text(json.dumps(data))
+        tmp.write_text(json.dumps(data), encoding="utf-8")
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
@@ -302,7 +303,7 @@ def _hit(folder: Path, max_age_s: Optional[float], now: float) -> Optional[Path]
     """The cached file in FOLDER when its entry is whole, its size matches, and it is
     younger than MAX_AGE_S (None: forever); else None. Reads only: never touches it."""
     try:
-        entry = json.loads((folder / ENTRY).read_text())
+        entry = json.loads((folder / ENTRY).read_text(encoding="utf-8"))
         name, size, fetched = entry["name"], entry["size"], float(entry["fetched_t"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -377,7 +378,7 @@ def live_files(d: Path) -> set:
     except Exception:  # a queue that cannot be read: sweep nothing it might name
         return {None}
     try:
-        playing = json.loads((Path(d) / "playing.json").read_text())
+        playing = json.loads((Path(d) / "playing.json").read_text(encoding="utf-8"))
         names.append(playing.get("file") if isinstance(playing, dict) else None)
     except FileNotFoundError:
         pass

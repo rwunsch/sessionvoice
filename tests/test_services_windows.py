@@ -129,3 +129,10 @@ def test_status_names_windows_and_each_job(win, capsys):
     out = capsys.readouterr().out
     assert "speech skipped on Windows" in out and "keeper not installed" in out
     assert "mouth  installed, not running" in out and "ears-mouth.log" in out
+
+
+def test_every_service_and_what_it_starts_talks_utf8(monkeypatch):
+    monkeypatch.setattr(services, "WINDOWS", True)
+    assert services.spec("mouth")["EnvironmentVariables"]["PYTHONUTF8"] == "1"
+    monkeypatch.setattr(services, "WINDOWS", False)
+    assert "PYTHONUTF8" not in services.spec("mouth")["EnvironmentVariables"]

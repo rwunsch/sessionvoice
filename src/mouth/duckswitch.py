@@ -91,7 +91,7 @@ def read(d: Path) -> Optional[dict]:
     if hit is not None and hit[0] == key:
         return hit[1]
     try:
-        rec = _valid(json.loads(p.read_text()))
+        rec = _valid(json.loads(p.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         rec = None
     with _CACHE_LOCK:
@@ -127,7 +127,7 @@ def set(d: Path, *, on: bool, for_s: Optional[float] = None, now: Optional[float
     d = Path(d)
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f".{DUCK_JSON}.{os.getpid()}.{threading.get_ident()}.part"
-    tmp.write_text(json.dumps(rec))
+    tmp.write_text(json.dumps(rec), encoding="utf-8")
     swap(tmp, path(d))
     return rec
 

@@ -549,7 +549,7 @@ class Cursor:
 def load_cursor(session: str, directory: Optional[Path] = None) -> Optional[Cursor]:
     path = (directory or cursor_dir()) / _session_file_name(session)
     try:
-        raw = json.loads(path.read_text())
+        raw = json.loads(path.read_text(encoding="utf-8"))
         by = raw.get("by")
         return Cursor(int(raw["seq"]), raw.get("file"), int(raw.get("offset") or 0),
                       by if isinstance(by, dict) else None)
@@ -576,7 +576,7 @@ def save_cursor(session: str, cursor: Cursor, directory: Optional[Path] = None,
     d.mkdir(parents=True, exist_ok=True)
     path = d / _session_file_name(session)
     tmp = path.with_name(path.name + f".tmp{os.getpid()}")
-    tmp.write_text(cursor.to_json() + "\n")
+    tmp.write_text(cursor.to_json() + "\n", encoding="utf-8")
     os.replace(tmp, path)
 
 

@@ -208,7 +208,7 @@ def clusters(d: Path) -> list[dict]:
     sys.stdout.write(r.stdout)
     if r.returncode != 0:
         raise Refused(f"cluster-room.py failed on {d}: {_last(r.stderr)}", code=1)
-    return json.loads((d / "clusters.json").read_text())
+    return json.loads((d / "clusters.json").read_text(encoding="utf-8"))
 
 
 def _last(text: str) -> str:
@@ -278,7 +278,7 @@ def name(d: Path, specs: list[tuple[int, str]]) -> int:
         raise Refused(f"no {cj}: run `ears speakers clusters {d}` first", code=1)
     if not specs:
         raise Refused("no cluster named: nothing enrolled", code=1)
-    groups = _by_label(json.loads(cj.read_text()))
+    groups = _by_label(json.loads(cj.read_text(encoding="utf-8")))
     for lab, who in specs:
         n = len(groups.get(lab, []))
         if n < FLOOR:
@@ -399,7 +399,7 @@ def main(argv=None) -> int:
         specs = parse_specs(a.specs)
         if not specs and sys.stdin.isatty():
             cj = Path(a.dir) / "clusters.json"
-            specs = ask_names(json.loads(cj.read_text())) if cj.exists() else []
+            specs = ask_names(json.loads(cj.read_text(encoding="utf-8"))) if cj.exists() else []
         return name(Path(a.dir), specs)
     except Refused as e:
         print(f"ears speakers: REFUSED: {e}", file=sys.stderr)

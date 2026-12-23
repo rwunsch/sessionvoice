@@ -34,7 +34,7 @@ ap.add_argument("--seconds", type=float, default=12.0)
 a = ap.parse_args()
 
 d, out = Path(a.dir), Path(a.out)
-cl = json.loads((d / "clusters.json").read_text())
+cl = json.loads((d / "clusters.json").read_text(encoding="utf-8"))
 specs = []
 for spec in a.names:
     m = re.fullmatch(r"L?(\d+)=([a-z][a-z0-9_-]*)", spec)

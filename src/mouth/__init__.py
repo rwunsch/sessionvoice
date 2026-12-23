@@ -516,7 +516,7 @@ def _wait_unlock(lock: Optional[tuple[int, Path]]) -> None:
 def _take_done(done: Path) -> Optional[dict]:
     if not done.exists():
         return None
-    rec = json.loads(done.read_text())
+    rec = json.loads(done.read_text(encoding="utf-8"))
     done.unlink(missing_ok=True)
     return rec
 
@@ -524,14 +524,14 @@ def _take_done(done: Path) -> Optional[dict]:
 def _stop_file(d: Path, rec: dict) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     part = d / f".stop.{os.getpid()}.part"
-    part.write_text(json.dumps(rec))
+    part.write_text(json.dumps(rec), encoding="utf-8")
     swap(part, d / "stop")
     return rec
 
 
 def _playing(d: Path) -> Optional[dict]:
     try:
-        return json.loads((d / "playing.json").read_text())
+        return json.loads((d / "playing.json").read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return None
 
@@ -1050,7 +1050,7 @@ def status(d: Optional[Path] = None) -> dict:
     d = d or mouth_dir()
     playing = None
     try:
-        p = json.loads((d / "playing.json").read_text())
+        p = json.loads((d / "playing.json").read_text(encoding="utf-8"))
         playing = {"utt": p["utt"], "text": p["text"][:80]}
         if p.get("volume") is not None:  # the level it plays at
             playing.update(volume=p["volume"], volume_from=p.get("volume_from"))
@@ -1061,7 +1061,7 @@ def status(d: Optional[Path] = None) -> dict:
             playing.update(barge_words="off" if n is None else n, barge_words_from="model")
     except (FileNotFoundError, ValueError):
         pass
-    pid = (d / "player.pid").read_text().strip() if (d / "player.pid").exists() else None
+    pid = (d / "player.pid").read_text(encoding="utf-8").strip() if (d / "player.pid").exists() else None
     from .box import Queue
 
     q = Queue(d)

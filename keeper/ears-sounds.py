@@ -150,7 +150,7 @@ DEFAULT = {"allow": True, "to": [], "pair": False, "sounds": {
 if not os.path.exists(a.settings):
     try:
         os.makedirs(os.path.dirname(os.path.abspath(a.settings)), exist_ok=True)
-        with open(a.settings, "w") as f:
+        with open(a.settings, "w", encoding="utf-8") as f:
             json.dump(DEFAULT, f, indent=2)
             f.write("\n")
         print(f"ears-sounds: no settings file; wrote the defaults to {a.settings}", flush=True)
@@ -166,7 +166,7 @@ def settings() -> dict:
     try:
         m = os.stat(a.settings).st_mtime
         if m != _mtime:
-            with open(a.settings) as f:
+            with open(a.settings, encoding="utf-8") as f:
                 _settings = json.load(f)
             _mtime = m
             on = sorted(k for k, v in _settings.get("sounds", {}).items() if v.get("on"))
@@ -189,7 +189,7 @@ def global_allow() -> bool:
     try:
         m = GLOBAL.stat().st_mtime
         if m != _gm:
-            _g, _gm = json.loads(GLOBAL.read_text()).get("allow", True) is not False, m
+            _g, _gm = json.loads(GLOBAL.read_text(encoding="utf-8")).get("allow", True) is not False, m
             print(f"ears-sounds: global allow {_g}", flush=True)
     except (OSError, ValueError):
         pass
@@ -389,7 +389,7 @@ def open_today(at_end: bool):
             sys.exit(0)
         dot_tick()   # no log yet today: grey
         time.sleep(1)
-    f = open(p)
+    f = open(p, encoding="utf-8")
     if at_end:
         f.seek(0, os.SEEK_END)
     return p, f
@@ -456,7 +456,7 @@ while True:
            "seq": e.get("seq"), "kind": k, "mic": mic, "output": out or "default",
            "device": dev, "route": why, "lag_s": lag, "play_s": round(time.time() - t0, 3), "error": err,
            "opens": held.opens}
-    with open(a.sound_log, "a") as lf:
+    with open(a.sound_log, "a", encoding="utf-8") as lf:
         lf.write(json.dumps(rec) + "\n")   # the record lives here ONLY; stdout (launchd's
                                             # ears-sounds.log) gets just the lines that say something
     fails = fails + 1 if err else 0

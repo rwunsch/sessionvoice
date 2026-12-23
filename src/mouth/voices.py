@@ -98,7 +98,7 @@ def settings_path(d: Optional[Path] = None) -> Path:
 
 def settings(d: Optional[Path] = None) -> dict:
     try:
-        s = json.loads(settings_path(d).read_text())
+        s = json.loads(settings_path(d).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return s if isinstance(s, dict) else {}

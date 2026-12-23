@@ -377,7 +377,7 @@ def record(r, seg, w0, w1, day, cover=None, why=None, leg=None):
         return
     if a.record_only:
         d = Path(a.record_only); d.mkdir(mode=0o700, exist_ok=True)
-        write_wav(d / f"{r['seq']}.wav", seg); (d / f"{r['seq']}.json").write_text(json.dumps(rec))
+        write_wav(d / f"{r['seq']}.wav", seg); (d / f"{r['seq']}.json").write_text(json.dumps(rec), encoding="utf-8")
         say(f"{r['seq']} {r['kind']:7s} rec {len(seg)/SR:4.1f}s  {rec['text'][:70]}")
         return
     if seg is None or not len(seg):
@@ -408,7 +408,7 @@ def record(r, seg, w0, w1, day, cover=None, why=None, leg=None):
 
 if a.relabel:
     for j in sorted((q for q in Path(a.relabel).glob("*.json") if q.stem.isdigit()), key=lambda p: int(p.stem)):
-        r = json.loads(j.read_text())
+        r = json.loads(j.read_text(encoding="utf-8"))
         record(r, read_wav(j.with_suffix(".wav")), 0.0, time.time(), r["ts"][:10])
     sys.exit(0)
 
@@ -669,7 +669,7 @@ def tap_offset(rows, listen_t, rec_t):
     return float(max(before, key=lambda r: r["t"])["wav_s"]) if before else None
 def read_taps(d):
     rows = []
-    try: text = (Path(d) / "ear-taps.jsonl").read_text()
+    try: text = (Path(d) / "ear-taps.jsonl").read_text(encoding="utf-8")
     except OSError: return rows
     for line in text.splitlines():
         try: rows.append(json.loads(line))
@@ -743,7 +743,7 @@ def open_today():
         # recording stops by its stop file, never a kill, even before the keeper has written)
         if a.stop_file and Path(a.stop_file).exists(): say("stop file: exiting"); sys.exit(0)
         time.sleep(2)
-    f = open(path)
+    f = open(path, encoding="utf-8")
     for line in f:
         try: r = json.loads(line)
         except ValueError: continue

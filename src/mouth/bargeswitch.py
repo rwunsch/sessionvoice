@@ -151,7 +151,7 @@ def read(d: Path) -> Optional[dict]:
     """The override as written, expired or not; None if there is none or it is
     unreadable. Read once a line (``hold.barge_policy``), so no cache."""
     try:
-        return _valid(json.loads(path(d).read_text()))
+        return _valid(json.loads(path(d).read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return None
 
@@ -192,7 +192,7 @@ def set(d: Path, *, words=None, duck_level=None, duck_max_s=None, ignore=None,  
     d = Path(d)
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f".{BARGE_JSON}.{os.getpid()}.{threading.get_ident()}.part"
-    tmp.write_text(json.dumps(rec))
+    tmp.write_text(json.dumps(rec), encoding="utf-8")
     swap(tmp, path(d))
     return rec
 

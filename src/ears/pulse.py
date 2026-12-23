@@ -428,7 +428,7 @@ def _usage(why: str):
 
 def _fixture(w: Writer, path: str) -> int:
     try:
-        steps = json.loads(Path(path).read_text())
+        steps = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         steps = None
     if not isinstance(steps, list):

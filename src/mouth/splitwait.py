@@ -147,7 +147,7 @@ def running(d: Path, queued: list = (), now: Optional[float] = None) -> list:
     out = []
     for p in paths:
         try:
-            rec = json.loads(p.read_text())
+            rec = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if not isinstance(rec, dict) or rec.get("schema") != _split.RECORD_SCHEMA or not live(rec, now):

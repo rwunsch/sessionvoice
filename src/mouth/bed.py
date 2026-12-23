@@ -712,7 +712,7 @@ class Beds:
                 p.unlink(missing_ok=True)
                 return
             tmp = self.d / f".{BED_JSON}.{os.getpid()}.part"
-            tmp.write_text(json.dumps(data))
+            tmp.write_text(json.dumps(data), encoding="utf-8")
             swap(tmp, p)
 
     def _end(self, bed: Bed) -> None:
@@ -742,7 +742,7 @@ class Beds:
 def read(d: Path) -> list:
     """The live beds as ``bed.json`` lists them: ``[entry, ...]``."""
     try:
-        data = json.loads((Path(d) / BED_JSON).read_text())
+        data = json.loads((Path(d) / BED_JSON).read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return []
     return list(data.values()) if isinstance(data, dict) else []

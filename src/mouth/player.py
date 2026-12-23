@@ -199,7 +199,7 @@ def _abort(out) -> None:
 
 def _read_stop(d: Path) -> Optional[dict]:
     try:
-        return json.loads((d / "stop").read_text())
+        return json.loads((d / "stop").read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return None
 
@@ -584,11 +584,11 @@ def _mark_heard(d: Path, item: dict, t: float) -> None:
     whose mark cannot be written plays on."""
     p = d / "playing.json"
     try:
-        cur = json.loads(p.read_text())
+        cur = json.loads(p.read_text(encoding="utf-8"))
         if not isinstance(cur, dict) or cur.get("utt") != item.get("utt"):
             return
         tmp = d / ".playing.json.part"
-        tmp.write_text(json.dumps({**cur, "first_frame_t": t}))
+        tmp.write_text(json.dumps({**cur, "first_frame_t": t}), encoding="utf-8")
         swap(tmp, p)
     except (OSError, ValueError):
         pass
@@ -944,7 +944,7 @@ def _bed_item(x: dict, d: Path) -> dict:
 
 def _read_playing(d: Path) -> Optional[dict]:
     try:
-        return json.loads((d / "playing.json").read_text())
+        return json.loads((d / "playing.json").read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return None
 
@@ -1063,7 +1063,7 @@ def _write_stop(d: Path, rec: dict) -> None:
     The part file is per THREAD: a bed's barge test and a line's over it can
     write at the same moment, and a shared name loses one rename."""
     part = d / f".stop.player.{os.getpid()}.{threading.get_ident()}.part"
-    part.write_text(json.dumps(rec))
+    part.write_text(json.dumps(rec), encoding="utf-8")
     swap(part, d / "stop")
 
 
@@ -1103,7 +1103,7 @@ def _done(d: Path, item: dict, rec: dict) -> None:
         p = d / "done" / f"{item['utt']}.json"
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(rec))
+        tmp.write_text(json.dumps(rec), encoding="utf-8")
         swap(tmp, p)
 
 
@@ -1229,7 +1229,7 @@ def serve(d: Optional[Path] = None, idle_exit_s: Optional[float] = None, poll_s:
         except BlockingIOError:
             os.close(lock_fd)
             return 0
-        (d / "player.pid").write_text(str(os.getpid()))
+        (d / "player.pid").write_text(str(os.getpid()), encoding="utf-8")
         _warn_retired()
         if beds is None:
             # played files, one per device, each on its own thread. Only
@@ -1312,7 +1312,7 @@ def serve(d: Optional[Path] = None, idle_exit_s: Optional[float] = None, poll_s:
                         synth.cancel()
                     continue
                 tmp = d / ".playing.json.part"
-                tmp.write_text(json.dumps({**item, "box_file": str(taken)}))
+                tmp.write_text(json.dumps({**item, "box_file": str(taken)}), encoding="utf-8")
                 swap(tmp, playing)
                 if synth is None:
                     try:

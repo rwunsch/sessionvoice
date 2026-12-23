@@ -104,8 +104,8 @@ def _git_config(dot_git: Path) -> Optional[str]:
     """The text of the repo's config, for a ``.git`` dir or a worktree's ``.git`` file.
     Anything that cannot be read raises OSError."""
     if stat.S_ISDIR(os.stat(dot_git).st_mode):
-        return (dot_git / "config").read_text(errors="replace")
-    gitdir = dot_git.read_text(errors="replace").strip()
+        return (dot_git / "config").read_text(errors="replace", encoding="utf-8")
+    gitdir = dot_git.read_text(errors="replace", encoding="utf-8").strip()
     if not gitdir.startswith("gitdir:"):
         raise OSError(f"not a .git file: {dot_git}")
     d = Path(gitdir[len("gitdir:"):].strip())
@@ -113,9 +113,9 @@ def _git_config(dot_git: Path) -> Optional[str]:
     common = d / "commondir"
     st = _stat(common)
     if st is not None and stat.S_ISREG(st.st_mode):
-        c = Path(common.read_text().strip())
+        c = Path(common.read_text(encoding="utf-8").strip())
         d = c if c.is_absolute() else d / c
-    return (d / "config").read_text(errors="replace")
+    return (d / "config").read_text(errors="replace", encoding="utf-8")
 
 
 def synced_reason(path: Path, home: Optional[Path] = None) -> Optional[str]:

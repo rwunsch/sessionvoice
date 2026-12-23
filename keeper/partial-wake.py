@@ -61,7 +61,7 @@ if not a.match and not a.every:
     sys.exit("partial-wake: give --match REGEX, --every SECONDS, or both")
 rx = re.compile(a.match, re.I) if a.match else None
 
-f = open(a.log)
+f = open(a.log, encoding="utf-8")
 f.seek(0, os.SEEK_END)
 print(f"partial-wake: session {a.session}, log {a.log}, match {a.match!r}, every {a.every}", file=sys.stderr, flush=True)
 seen, first = [], None

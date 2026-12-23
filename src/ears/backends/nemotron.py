@@ -224,7 +224,7 @@ def main(argv=None):
     threading.Thread(target=pump, daemon=True).start()
     if a.control_fd:
         def control():
-            for line in os.fdopen(a.control_fd, "r"):
+            for line in os.fdopen(a.control_fd, "r", encoding="utf-8"):
                 try: e = Event.from_json(line)
                 except ValueError: continue
                 if e.type == "vad": b.on_vad(e)

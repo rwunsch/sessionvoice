@@ -197,7 +197,7 @@ def fresh_inputs(path: Path, *, alive: Callable[[int], bool] = _alive) -> Option
     an object, ``version`` 1, a live ``pid``); None when it is stale or missing. Stricter
     than the rule, never looser: ``inputs`` must be a list of devices with a string name."""
     try:
-        d = json.loads(Path(path).read_text())
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
         return None
     if not isinstance(d, dict) or type(d.get("version")) is not int or d["version"] != 1:
@@ -267,7 +267,7 @@ def keeper_conf(path) -> dict:
     """ears.json as the keeper's ``conf()`` reads it: the file's object, or ``{}`` when it is
     missing, unreadable or not an object (the keeper then hears, on the default input)."""
     try:
-        d = json.loads(Path(path).read_text())
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
         return {}
     return d if isinstance(d, dict) else {}

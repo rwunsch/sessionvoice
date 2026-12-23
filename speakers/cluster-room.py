@@ -7,7 +7,7 @@ SR = 16000
 # The diarizer's pinned snapshot: equal to ears.services.SPEAKER_REVISION (a test holds them).
 REVISION = "59ed2dbfc1346dcea9d423c71306a3a2499c568f"
 d = Path(sys.argv[1])
-rows = sorted((json.loads(j.read_text()) for j in d.glob("*.json")), key=lambda r: r["seq"])
+rows = sorted((json.loads(j.read_text(encoding="utf-8")) for j in d.glob("*.json")), key=lambda r: r["seq"])
 rows = [r for r in rows if r["kind"] == "partial"]
 def rd(p):
     with wave.open(str(p)) as w: return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
@@ -27,4 +27,4 @@ for r, (f0, f1) in zip(rows, spans):
     share = act[lab] / tot if tot else 0
     out.append({"seq": r["seq"], "label": lab, "share": round(float(share), 2), "text": r["text"], "ts": r["ts"][11:19]})
     print(f"{r['ts'][11:19]} {r['seq']} L{lab:>2} {share:4.2f}  {r['text'][:80]}")
-json.dump(out, open(d / "clusters.json", "w"), indent=0)
+json.dump(out, open(d / "clusters.json", "w", encoding="utf-8"), indent=0)

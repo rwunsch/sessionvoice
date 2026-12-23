@@ -146,7 +146,7 @@ def read_stamp(home: Path | None = None) -> dict | None:
     python and its model file exist (the model's size matching). Else None. Cheap: it
     hashes nothing and imports nothing, so the play path may call it on every play."""
     try:
-        stamp = json.loads(stamp_path(home).read_text())
+        stamp = json.loads(stamp_path(home).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not isinstance(stamp, dict) or stamp.get("schema") != STAMP_SCHEMA:
@@ -280,7 +280,7 @@ def _mb(n: int) -> str:
 
 
 def _pins(lock: Path) -> int:
-    return sum(1 for line in lock.read_text().splitlines() if line[:1].isalnum())
+    return sum(1 for line in lock.read_text(encoding="utf-8").splitlines() if line[:1].isalnum())
 
 
 def _last_line(r: subprocess.CompletedProcess) -> str:
@@ -423,7 +423,7 @@ def install(dry_run: bool = False, out=None, err=None) -> int:
         "installed_t": round(time.time(), 3),
     }
     tmp = stamp.with_name(f".{stamp.name}.{os.getpid()}")
-    tmp.write_text(json.dumps(record, indent=2) + "\n")
+    tmp.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, stamp)
     say(f"separator installed: {stamp}")
     return 0

@@ -456,7 +456,7 @@ def poll_state():
         tools = voice_home.tools_agent()       # tools' agent folders, once a pass too
         for agent, sf in waiters((s.get("agent") for s in sessions), tools).items():
             try:
-                with open(sf) as f:
+                with open(sf, encoding="utf-8") as f:
                     receipts[agent] = json.load(f).get("offsets", {}).get(path, 0)
             except (OSError, ValueError, AttributeError):
                 pass
@@ -1168,7 +1168,7 @@ def talk_settings() -> dict:
     unreadable or not an object: {} (every setting at its default)."""
     from ears.home import settings_dir
     try:
-        d = json.loads((settings_dir() / TALK_FILE).read_text())
+        d = json.loads((settings_dir() / TALK_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return d if isinstance(d, dict) else {}

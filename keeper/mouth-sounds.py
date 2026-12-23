@@ -170,7 +170,7 @@ DEFAULT = {"sounds": {
     "scoop":  {"on": True, "notes": [[1760, 22], [2637, 28]], "volume": 0.07},
 }}
 if not SETTINGS.exists():
-    SETTINGS.write_text(json.dumps(DEFAULT, indent=2) + "\n")
+    SETTINGS.write_text(json.dumps(DEFAULT, indent=2) + "\n", encoding="utf-8")
 _s, _m = DEFAULT, None
 
 
@@ -179,7 +179,7 @@ def settings():
     try:
         m = SETTINGS.stat().st_mtime
         if m != _m:
-            _s, _m = json.loads(SETTINGS.read_text()), m
+            _s, _m = json.loads(SETTINGS.read_text(encoding="utf-8")), m
     except (OSError, ValueError):
         pass
     return _s
@@ -301,7 +301,7 @@ def play(name, detail):
     except Exception as x:  # a missing device must not kill the watcher
         err = f"{type(x).__name__}: {x}"
         _fails += 1
-    with open(LOG, "a") as f:
+    with open(LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps({"ts": datetime.now().astimezone().isoformat(timespec="milliseconds"),
                             "sound": name, **detail, "device": device,
                             "play_s": round(time.time() - t0, 3), "error": err}) + "\n")
@@ -313,7 +313,7 @@ def play(name, detail):
 def is_canned(utt):
     for _ in range(6):  # the auto-opener records the utt just after mouth say returns
         try:
-            if utt in CANNED.read_text().split():
+            if utt in CANNED.read_text(encoding="utf-8").split():
                 return True
         except OSError:
             pass
@@ -407,7 +407,7 @@ def cursors():
                 else:
                     row = None
                     try:
-                        r = json.loads(Path(c.path).read_text())
+                        r = json.loads(Path(c.path).read_text(encoding="utf-8"))
                         if isinstance(r.get("file"), str):   # a name, or open() raises out of the loop
                             by = r.get("by")
                             row = (r.get("file"), int(r.get("offset") or 0), _seq(r),

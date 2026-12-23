@@ -119,7 +119,7 @@ def voice_settings(voice, d: Optional[Path] = None) -> dict:
     if p is None:
         return {}
     try:
-        s = json.loads(p.read_text())
+        s = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return s if isinstance(s, dict) else {}
@@ -237,7 +237,7 @@ def measure(voice: str, backend: Optional[str] = None, root: Optional[Path] = No
 def _write(p: Path, s: dict) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(s, indent=2) + "\n")
+    tmp.write_text(json.dumps(s, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, p)
 
 
@@ -249,7 +249,7 @@ def _hand_broke(p: Optional[Path]) -> bool:
     if p is None:
         return False
     try:
-        return not isinstance(json.loads(p.read_text()), dict)
+        return not isinstance(json.loads(p.read_text(encoding="utf-8")), dict)
     except FileNotFoundError:
         return False
     except (OSError, ValueError):

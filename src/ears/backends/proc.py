@@ -52,7 +52,7 @@ class ProcessBackend:
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, bufsize=0, **kw)
         if control:
             os.close(r)
-            self.ctl_w = os.fdopen(w, "w", buffering=1)
+            self.ctl_w = os.fdopen(w, "w", buffering=1, encoding="utf-8")
         self.q = queue.Queue()
         self._live = False
         self._pending = bytearray()   # live mode: bytes not yet written; only the head frame is partial

@@ -81,3 +81,11 @@ def test_a_key_full_of_line_feeds_is_kept_as_it_is(tmp_path, monkeypatch):
     from mouth import box
     monkeypatch.setattr(box.secrets, "token_bytes", lambda n: b"\n\r\x1a\x00" * (n // 4))
     assert box._key(tmp_path, create=True) == b"\n\r\x1a\x00" * 8 == box._key(tmp_path)
+
+
+def test_a_file_url_names_the_file_on_this_host(tmp_path):
+    from mouth import fetch
+    song = tmp_path / "My Söng.m4a"
+    song.write_bytes(b"x")
+    kind, where = fetch.classify(song.as_uri())
+    assert kind == "file" and os.path.samefile(where, song)

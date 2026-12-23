@@ -164,7 +164,7 @@ def record_lock(source, d: Optional[Path] = None):
 def read_record(source, d: Optional[Path] = None) -> Optional[dict]:
     """The file's record, or None (none, or not a record of ours)."""
     try:
-        rec = json.loads(record_path(source, d).read_text())
+        rec = json.loads(record_path(source, d).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not isinstance(rec, dict) or rec.get("schema") != RECORD_SCHEMA:
@@ -224,7 +224,7 @@ def deadline_for(eta: float) -> float:
 def read_speed(d: Optional[Path] = None) -> float:
     """This host's measured seconds of split per second of audio, else DEFAULT_SPEED."""
     try:
-        rec = json.loads((splits_dir(d) / SPEED).read_text())
+        rec = json.loads((splits_dir(d) / SPEED).read_text(encoding="utf-8"))
         v = float(rec["s_per_s"])
     except (OSError, ValueError, KeyError, TypeError):
         return DEFAULT_SPEED
@@ -235,7 +235,7 @@ def record_speed(s_per_s: float, d: Optional[Path] = None) -> dict:
     """Fold one split's seconds per second into the host's running mean."""
     path = splits_dir(d) / SPEED
     try:
-        rec = json.loads(path.read_text())
+        rec = json.loads(path.read_text(encoding="utf-8"))
         n, mean = int(rec["n"]), float(rec["s_per_s"])
     except (OSError, ValueError, KeyError, TypeError):
         n, mean = 0, 0.0
@@ -470,7 +470,7 @@ def _install(tmp: Path, folder: Path) -> None:
 def _write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}")
-    tmp.write_text(json.dumps(data, indent=2) + "\n")
+    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
 
 

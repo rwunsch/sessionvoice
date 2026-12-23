@@ -367,7 +367,7 @@ class Keeper:
         live = self.s.call_ears_dir / "live"      # call-ears' own probe, while it is fresh
         try:
             if self.clock() - live.stat().st_mtime <= self.s.calls_live_age:
-                calls |= {c.strip() for c in live.read_text().split(",")}
+                calls |= {c.strip() for c in live.read_text(encoding="utf-8").split(",")}
         except OSError:
             pass
         return ",".join(sorted(c for c in calls if c.startswith("call:")))
@@ -400,7 +400,7 @@ class Keeper:
             self.note(f"call ears did not start: {e}")
             return
         self.call_since = now
-        self.calls_pidfile.write_text(str(self.call_ears.pid))
+        self.calls_pidfile.write_text(str(self.call_ears.pid), encoding="utf-8")
         self.note(f"call ears: up, pid {self.call_ears.pid}")
 
     def calls_down(self) -> None:
@@ -632,7 +632,7 @@ class Keeper:
     @staticmethod
     def _named(pidfile: Path) -> Optional[int]:
         try:
-            return int(pidfile.read_text())
+            return int(pidfile.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
 
@@ -652,8 +652,8 @@ class Keeper:
         # a keeper ended by force, as Windows always does it, leaves its call-ears running
         self._end_last(self.calls_pidfile, is_call_ears, "the last keeper's call-ears")
         me = os.getpid()
-        self.pidfile.write_text(str(me))
-        (self.s.run / "input-watch.mode").write_text(f"{me} read by the keeper itself\n")
+        self.pidfile.write_text(str(me), encoding="utf-8")
+        (self.s.run / "input-watch.mode").write_text(f"{me} read by the keeper itself\n", encoding="utf-8")
 
     def release(self) -> None:
         self.calls_down()

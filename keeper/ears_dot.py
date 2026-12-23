@@ -102,7 +102,7 @@ class DotState:
 
 def _wsl() -> bool:
     try:
-        return "microsoft" in Path("/proc/sys/kernel/osrelease").read_text().lower()
+        return "microsoft" in Path("/proc/sys/kernel/osrelease").read_text(encoding="utf-8").lower()
     except OSError:
         return False
 

@@ -375,7 +375,7 @@ def final_url() -> str | None:
         return os.environ["EARS_STT_URL"]
     from .listen.stt import conf_path, final_of
     try:
-        d = json.loads(Path(conf_path()).read_text())
+        d = json.loads(Path(conf_path()).read_text(encoding="utf-8"))
     except Exception:
         return None
     url = final_of(d).get("url")

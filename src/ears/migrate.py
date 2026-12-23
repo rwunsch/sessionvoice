@@ -452,7 +452,7 @@ def _stray_entries(h: Host, p: Plan) -> list[Entry]:
 
 def _read_manifest(new: Path) -> Optional[dict]:
     try:
-        doc = json.loads((new / MANIFEST).read_text())
+        doc = json.loads((new / MANIFEST).read_text(encoding="utf-8"))
         return doc if isinstance(doc, dict) and isinstance(doc.get("entries"), list) else None
     except (OSError, ValueError):
         return None
@@ -536,7 +536,7 @@ def _skew(h: Host, p: Plan) -> None:
         p.notes.append(f"no plugin install record ({rec}): no plugin to disagree with the package")
         return
     try:
-        plugins = json.loads(rec.read_text())["plugins"]
+        plugins = json.loads(rec.read_text(encoding="utf-8"))["plugins"]
         if not isinstance(plugins, dict):
             raise TypeError
     except (OSError, ValueError, KeyError, TypeError):
@@ -571,7 +571,7 @@ def _settings_hooks(h: Host) -> tuple[list[Path], list[str]]:
         if not f.exists():
             continue
         try:
-            hooks = json.loads(f.read_text()).get("hooks")
+            hooks = json.loads(f.read_text(encoding="utf-8")).get("hooks")
         except (OSError, ValueError, AttributeError):
             unread.append(f"{f} could not be read as JSON, so a heard hook registered in it "
                           "was not checked")
@@ -943,7 +943,7 @@ def _publish(p: Plan, h: Host) -> None:
     doc = {"version": 1, "kind": p.kind, "old": str(p.old) if p.old else None,
            "made": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
            "entries": [e.to_json() for e in p.entries], "dirs": p.dirs}
-    with open(p.staging / MANIFEST, "x") as f:
+    with open(p.staging / MANIFEST, "x", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
     os.rename(p.staging, p.new)
     h.pause("published")

@@ -62,7 +62,7 @@ def partials_of(d) -> str:
 
 def _conf() -> dict:
     try:
-        with open(conf_path()) as f:
+        with open(conf_path(), encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return {}
@@ -316,7 +316,7 @@ class FollowingSTT:
     def _want():
         """(url, model) from ears.json; None when the file is there but will not parse."""
         try:
-            with open(conf_path()) as f:
+            with open(conf_path(), encoding="utf-8") as f:
                 d = json.load(f)
         except FileNotFoundError:
             d = {}
@@ -424,7 +424,7 @@ class SttHint:
         stamp = FollowingSTT._stat()
         if stamp != self._stamp:
             try:
-                with open(conf_path()) as f:
+                with open(conf_path(), encoding="utf-8") as f:
                     d = json.load(f)
             except FileNotFoundError:
                 d = {}

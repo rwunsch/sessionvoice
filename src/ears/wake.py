@@ -201,7 +201,7 @@ def load(path):
     if not p.exists():
         return {}
     try:
-        conf = json.loads(p.read_text())
+        conf = json.loads(p.read_text(encoding="utf-8"))
     except (ValueError, RecursionError) as e:
         raise WakeError(f"{p} is not JSON ({e}): fix or move it, nothing written") from None
     if not isinstance(conf, dict) or not isinstance(conf.get("seats", {}), dict):
@@ -215,7 +215,7 @@ def write(path, conf):
     p.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{p.name}.", suffix=".tmp", dir=p.parent)
     try:
-        with os.fdopen(fd, "w") as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(conf, f, indent=2)
             f.write("\n")
         os.replace(tmp, p)

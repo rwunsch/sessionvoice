@@ -65,9 +65,9 @@ TOUR = [
 
 def notes_for(name, src):
     if src == "ears":
-        s = json.loads((HERE / "ears-sounds.json").read_text())["sounds"][name]
+        s = json.loads((HERE / "ears-sounds.json").read_text(encoding="utf-8"))["sounds"][name]
         return [[s["freq"], s["ms"]]], s.get("volume", 0.1)
-    s = json.loads((HERE / "mouth-sounds.json").read_text())["sounds"][name]
+    s = json.loads((HERE / "mouth-sounds.json").read_text(encoding="utf-8"))["sounds"][name]
     return s["notes"], s.get("volume", 0.08)
 
 
@@ -84,7 +84,7 @@ def tone(sr, notes, vol):
 def wait_said(utt, since, timeout=45):
     """Block until the heard log says utt finished (said), or it was cut; return the kind."""
     end = time.time() + timeout
-    with open(HEARD) as f:
+    with open(HEARD, encoding="utf-8") as f:
         f.seek(since)
         while time.time() < end:
             line = f.readline()

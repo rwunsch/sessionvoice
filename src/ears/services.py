@@ -959,7 +959,7 @@ def speakers_checks(dry_run: bool = False) -> bool:
             lock = _speakers_file("requirements.lock")
         except NoSpeakers as e:   # gone since speakers_refusal() found it
             return refuse(str(e))
-        pins = sum(1 for l in lock.read_text().splitlines() if l[:1].isalnum())
+        pins = sum(1 for l in lock.read_text(encoding="utf-8").splitlines() if l[:1].isalnum())
         uv = _uv()
         if dry_run:
             if not py.exists():
@@ -1275,7 +1275,7 @@ def speech_checks(dry_run: bool = False) -> str | None:
             build = _speech_file("build-constraints.txt")     # the sdists' backend, hashed
         except NoSpeech as e:  # gone since speech_refusal() found them
             return str(e)
-        pins = sum(1 for l in lock.read_text().splitlines() if l[:1].isalnum())
+        pins = sum(1 for l in lock.read_text(encoding="utf-8").splitlines() if l[:1].isalnum())
         uv = _uv()
         if dry_run:
             if not py.exists():
@@ -1582,7 +1582,7 @@ def stt_fallback() -> dict | None:
     install wanted, why its probe failed and when. None when there is none, or it is unreadable."""
     import json
     try:
-        d = json.loads(_fallback_path().read_text())
+        d = json.loads(_fallback_path().read_text(encoding="utf-8"))
     except Exception:
         return None
     f = d.get("final") if isinstance(d, dict) else None
@@ -1602,7 +1602,7 @@ def _fallback_write(final: dict, why: str) -> None:
         tmp = path.with_name(path.name + ".tmp")
         tmp.write_text(json.dumps({"final": final, "why": why,
                                    "at": datetime.now().astimezone().isoformat(timespec="seconds")},
-                                  indent=2) + "\n")
+                                  indent=2) + "\n", encoding="utf-8")
         os.replace(tmp, path)
     except OSError:
         pass
@@ -1774,7 +1774,7 @@ def _seed_stt(dry_run: bool = False, no_probe: str | None = None,
     # The consent page's first promise, "off until you turn it on" (a standing design rule).
     fresh = not path.exists()
     try:
-        d = json.loads(path.read_text())
+        d = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         d = {}
     would = "would be " if dry_run else ""
@@ -1786,7 +1786,7 @@ def _seed_stt(dry_run: bool = False, no_probe: str | None = None,
             return
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(d, indent=2) + "\n")
+        tmp.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
         os.replace(tmp, path)
 
     def probe(url, model=None):
@@ -1925,6 +1925,8 @@ def spec(name: str, notify: str | None = None, talk_env: dict | None = None) -> 
     env = {"PATH": _service_path(),
            "EARS_PY": py,   # no STT here: it is ears.json's (seed_stt), so a change needs no reinstall
            MARKER[0]: MARKER[1]}   # how install knows this plist is its own (_ours)
+    if WINDOWS:
+        env["PYTHONUTF8"] = "1"    # and every program it starts: else text goes by the old code page
     if name in PROFILE_SENDERS and (profile := claude_profile()):
         env["CLAUDE_CONFIG_DIR"] = profile
     if name == "keeper":
@@ -3755,7 +3757,7 @@ def keeper_mode_line(run: Path | None = None) -> str | None:
     polling system_profiler and why (no Command Line Tools: it never runs the swiftc stub).
     None when no live keeper wrote one: a mode left by a keeper that is gone is not told."""
     try:
-        pid, mode = (Path(run or keeper_run()) / "input-watch.mode").read_text().strip().split(" ", 1)
+        pid, mode = (Path(run or keeper_run()) / "input-watch.mode").read_text(encoding="utf-8").strip().split(" ", 1)
         if int(pid) <= 0:        # 0 or less would ask a process group, not the keeper
             return None
         procs.probe(int(pid))
@@ -3776,7 +3778,7 @@ def _fallback_status_row() -> str | None:
     if fb is None:
         return None
     try:
-        d = json.loads(Path(conf_path()).read_text())
+        d = json.loads(Path(conf_path()).read_text(encoding="utf-8"))
     except Exception:
         return None
     if not isinstance(d, dict) or not _is_whisper(d.get("final") or d.get("stt")):
@@ -3794,7 +3796,7 @@ def _stt_absent_state() -> str:
     from .listen.stt import conf_path, final_of
     state = "not installed (the optional --apple STT server)"
     try:
-        final = final_of(json.loads(Path(conf_path()).read_text()))
+        final = final_of(json.loads(Path(conf_path()).read_text(encoding="utf-8")))
     except Exception:
         return state
     url, model = final.get("url"), final.get("model")
