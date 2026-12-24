@@ -316,7 +316,7 @@ Written at the line's first audio frame, like a partial
   `requested_ts`, `mail_id`, `file`, `start`, `end`, `hold`, `interest`,
   `resume_of`, `again_of` (a say-again replay: the utt it replays),
   `expires_t`, `volume`, `volume_from`, `in_reply_to` and `call_id`.
-- `held_s` and `held_why` on a line the hold kept waiting for the user's turn:
+- `hold_wait_s` and `hold_wait_why` on a line the hold kept waiting for the user's turn:
   seconds from the first "not yet" to that row (the said row's covers the whole
   wait), and the hold's reason. A line never held carries neither. They split
   a slow start into "waited for the user" and the rest (queue, voice).

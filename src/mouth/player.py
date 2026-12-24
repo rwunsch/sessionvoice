@@ -209,7 +209,7 @@ def _log_dir(item: dict) -> Optional[Path]:
 
 
 #: utt -> (when the hold first said "not yet", its reason): how long a line waited for the
-#: user's turn, on its saying/said rows as held_s / held_why (V280: request -> playback
+#: user's turn, on its saying/said rows as hold_wait_s / hold_wait_why (held_s is taken: play_one's first-frame hold) (V280: request -> playback
 #: start was 2-40 s while the TTS's first audio came in 0.4-1 s; this says how much of it
 #: was the hold). In memory only; an entry goes when its line's said row is written.
 _HELD_SINCE: dict = {}
@@ -226,7 +226,7 @@ def _held(item: dict, final: bool = False) -> dict:
     if not got:
         return {}
     since, why = got
-    return {"held_s": round(time.time() - since, 2), "held_why": why}
+    return {"hold_wait_s": round(time.time() - since, 2), "hold_wait_why": why}
 
 
 def _common(item: dict) -> dict:
