@@ -10,6 +10,13 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+### Fixed: a stop that hangs no longer stops the mouth
+
+- After a line has played, the mouth stops the device and waits at most
+  one second for it. CoreAudio's stop waits on the device's own lock, and
+  an overloaded device once held it for minutes: the mouth went silent with
+  lines queued behind it. Now it logs the hang and plays the next line.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added: Talk has its own icon

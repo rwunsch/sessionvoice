@@ -25,6 +25,7 @@ import os
 import queue
 import socket
 import struct
+import sys
 import threading
 import time
 from collections import deque
@@ -380,7 +381,23 @@ class DeviceOut:
             time.sleep(0.01)
             self._gap_sample()
         time.sleep(self.latency)  # the last frames are in the device's own buffer
-        self.abort()
+        self._abort_bounded()
+
+    #: How long the stop after a played line may take before the player moves
+    #: on without it. CoreAudio's stop waits on the device's own lock, and an
+    #: overloaded device has held it for minutes: the player stopped there,
+    #: silent, with lines queued behind it.
+    abort_wait_s = 1.0
+
+    def _abort_bounded(self) -> None:
+        """abort() on a thread, waited for at most ``abort_wait_s``. A stop
+        that hangs is left behind: the line has played, so it is not lost."""
+        t = threading.Thread(target=self.abort, daemon=True, name="mouth-abort")
+        t.start()
+        t.join(self.abort_wait_s)
+        if t.is_alive():
+            print(f"mouth: stopping {self.name!r} hung past {self.abort_wait_s:.0f}s; "
+                  "the player goes on without it", file=sys.stderr, flush=True)
 
     def abort(self) -> None:
         global _open_streams
