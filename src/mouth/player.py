@@ -67,7 +67,7 @@ from . import level as _level
 from . import mpv as _mpv
 from . import voices as _voices
 from .paths import mouth_dir
-from .paths import OPEN_SAFE, WINDOWS, read_shared, swap
+from .paths import OPEN_SAFE, WINDOWS, read_shared, remove, swap
 
 
 _SYNTH_KEYS = ("text", "voice", "speed", "backend", "file", "start", "end")
@@ -1083,7 +1083,7 @@ def _handle_stop(d: Path, q: "Optional[_box.Queue]" = None, beds: "Optional[_bed
                 item = _box.public(x)
                 _done(d, item, said_unplayed(item, stop.get("reason") or "stop",
                                              cut_named=_stop_cut_fields(stop)))   # the words that cut it
-    (d / "stop").unlink(missing_ok=True)
+    remove(d / "stop")
 
 
 def _is_music(x: dict) -> bool:
@@ -1325,7 +1325,7 @@ def serve(d: Optional[Path] = None, idle_exit_s: Optional[float] = None, poll_s:
                 except Exception as e:  # noqa: BLE001 - one bad utterance must not stall the queue
                     rec = said_unplayed(item, "error", detail=f"{type(e).__name__}: {e}"[:300])
                 _box.file_to(taken, _flags(rec))
-                playing.unlink(missing_ok=True)
+                remove(playing)
                 _done(d, item, rec)
                 if rec.get("cut"):
                     _handle_stop(d, q, beds)

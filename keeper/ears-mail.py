@@ -1992,7 +1992,14 @@ def main(argv=None):
                 json.dump({"offsets": offsets,
                            **({"call_bots": calls.state()} if calls is not None else {}),
                            "mail_alert": alert.state()}, f)
-            os.replace(tmp, a.state)
+            for tries in range(20):             # Windows: refused while anyone has it open
+                try:
+                    os.replace(tmp, a.state)
+                    return
+                except PermissionError:
+                    if os.name != "nt" or tries == 19:
+                        raise
+                time.sleep(0.05)
 
     def counted(ok):
         """One send's outcome through the run of failed sends (MailAlert). At the Nth

@@ -126,3 +126,37 @@ def test_the_body_round_trips_exactly(d):
         f = box.drop(box.ensure(d / "box"), {"utt": "u1", "text": text, "requested_t": 1.0})
         assert box.read(f, d)["text"] == text
         f.unlink()
+
+
+def test_a_mail_in_use_on_windows_waits_and_is_spoken_later(d, monkeypatch):
+    """A virus scanner has the new mail open for a moment: it is read at the next pass, not
+    filed as unreadable (a line was lost for good on a test PC, 2026-12-25)."""
+    mouth.say("still here", voice="am_echo", d=d, spawn=False)
+    real, refuse = Path.read_bytes, [1, 1]
+
+    def read(self):
+        if self.parent.name == "new" and refuse:
+            refuse.pop()
+            raise PermissionError(13, "Permission denied")
+        return real(self)
+    monkeypatch.setattr(Path, "read_bytes", read)
+    monkeypatch.setattr(box.paths, "WINDOWS", True)
+    q = box.Queue(d)
+    assert q.lines(act=True) == [] and q.lines(act=True) == []
+    assert [x["text"] for x in q.lines(act=True)] == ["still here"]
+
+
+def test_a_shared_file_in_use_on_windows_is_removed_a_moment_later(tmp_path, monkeypatch):
+    f = tmp_path / "playing.json"
+    f.write_text("{}", encoding="utf-8")
+    real, refuse = Path.unlink, [1, 1]
+
+    def unlink(self, missing_ok=False):
+        if refuse:
+            refuse.pop()
+            raise PermissionError(13, "in use")
+        return real(self, missing_ok=missing_ok)
+    monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(box.paths, "WINDOWS", True)
+    box.paths.remove(f)
+    assert not f.exists()

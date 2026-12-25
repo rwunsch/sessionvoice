@@ -52,6 +52,20 @@ def swap(tmp: Path, dest: Path) -> None:
         time.sleep(0.01)
 
 
+def remove(path: Path) -> None:
+    """PATH gone, or never there. On Windows an unlink is refused while any process has the
+    file open, as a rename is (`swap`): tried again for up to SWAP_WAIT_S."""
+    end = time.monotonic() + SWAP_WAIT_S
+    while True:
+        try:
+            path.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            if not WINDOWS or time.monotonic() >= end:
+                raise
+        time.sleep(0.01)
+
+
 def read_shared(path: Path, wait: float = 0.2) -> dict | None:
     """The JSON a small shared file (playing.json, stop) holds; None when it is not there or is
     half written. On Windows a read is refused for a moment while the file is replaced or

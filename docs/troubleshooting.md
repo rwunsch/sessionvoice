@@ -91,7 +91,7 @@ of the same line is clean. The chop happened in the delivery, not in the
 audio that was made.
 
 **Why.** The clone path asks mlx-audio to stream (`"stream": True,
-"streaming_interval": 0.3`, `src/mouth/backends.py:260`). The mouth plays
+"streaming_interval": 0.3`, `src/mouth/backends.py:282`). The mouth plays
 audio as it arrives, so when a starved mlx-audio makes it slower than real
 time, the device runs dry mid-line.
 

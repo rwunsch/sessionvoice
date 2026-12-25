@@ -90,6 +90,7 @@ except ImportError:  # run with -S (bin/mouth-timeline, no site-packages): POSIX
 from ears import boxes, envnames, message_bin, operator_config
 from ears.maildir import private as _private_maildir
 
+from . import paths
 from .paths import OPEN_BINARY, default_mouth_dir, mouth_dir, swap
 from .voices import _pct, default_voice
 
@@ -1338,6 +1339,11 @@ class Queue:
                 try:
                     e = read(self.new / n, self.d, sync=sync)
                 except Exception as x:  # noqa: BLE001 - one bad mail never stops serve
+                    if paths.WINDOWS and isinstance(x, PermissionError):
+                        # in use for a moment (a virus scanner, its sender): not a bad mail.
+                        # It stays in new/ and the next pass reads it: filed, it was never spoken.
+                        _log_once(("in_use", n), {"in_use": n, "error": str(x)[:200]})
+                        continue
                     if file_to(self.new / n, "T"):   # aside, never left in new/ for the next start
                         _log({"unreadable": n, "error": f"{type(x).__name__}: {x}"[:200]})
                     continue
