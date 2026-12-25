@@ -8,6 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 FILES = sorted(p for d in ("src", "keeper") for p in (ROOT / d).rglob("*.py")
                if not p.name.startswith(("test-", "eval")) and "__pycache__" not in p.parts)
+FILES += sorted(p for p in (ROOT / "bin").iterdir() if p.is_file() and p.read_bytes()[:40].split(b"\n")[0].endswith(b"python3"))
 
 
 def _unsaid(tree):

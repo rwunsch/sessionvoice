@@ -9,7 +9,7 @@ import pathlib
 
 docs = pathlib.Path(__file__).resolve().parent.parent / "docs"
 src, out = docs / "architecture.md", docs / "architecture.html"
-md = src.read_text()
+md = src.read_text(encoding="utf-8")
 page = """<!doctype html>
 <meta charset="utf-8">
 <title>ears: architecture</title>
@@ -48,5 +48,5 @@ page = """<!doctype html>
  await render();
 </script>
 """ % json.dumps(md)
-out.write_text(page)
+out.write_text(page, encoding="utf-8")
 print(out)

@@ -144,7 +144,7 @@ def main(argv=None):
         if not t.name.endswith(".plist.in"):
             p.error(f"{t}: not a *.plist.in template")
         try:
-            text = render(t.read_text(), sets)
+            text = render(t.read_text(encoding="utf-8"), sets)
         except KeyError as e:
             print(f"render-plist: {t}: no value for {e.args[0]}: pass --set NAME=VALUE"
                   " or set NAME in the environment", file=sys.stderr)
@@ -159,7 +159,7 @@ def main(argv=None):
         else:
             a.out.mkdir(parents=True, exist_ok=True)
             dest = a.out / t.name[: -len(".in")]
-            dest.write_text(text)
+            dest.write_text(text, encoding="utf-8")
             print(dest)
     return 0
 
