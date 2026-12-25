@@ -36,6 +36,7 @@ from ears import envnames
 
 SAMPLE_RATE = 24000
 BLOCK_S = 0.05  # 50 ms: how often playback looks for a stop
+RETRY_S = 0.3   # before a broken connection to the speech server is made again
 
 
 class Backend(Protocol):
@@ -60,6 +61,26 @@ class OpenAISpeech:
         self.timeout = timeout
 
     def stream(self, text: str, voice: str, speed: Optional[float]) -> Iterator[np.ndarray]:
+        """The line's samples. A connection that breaks before the first one is made once
+        more (a server in WSL, asked from Windows, drops one now and then: WinError 10054);
+        after it the error stands, or words would be said twice. A timeout is not a break."""
+        import time
+
+        import httpx
+
+        for last in (False, True):
+            begun = False
+            try:
+                for block in self._stream(text, voice, speed):
+                    begun = True
+                    yield block
+                return
+            except httpx.TransportError as e:
+                if last or begun or isinstance(e, httpx.TimeoutException):
+                    raise
+            time.sleep(RETRY_S)
+
+    def _stream(self, text: str, voice: str, speed: Optional[float]) -> Iterator[np.ndarray]:
         import httpx
 
         body = {"model": self.model, "input": text, "voice": voice, "response_format": "pcm",
