@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from pathlib import Path
@@ -48,4 +49,22 @@ def swap(tmp: Path, dest: Path) -> None:
         except PermissionError:
             if not WINDOWS or time.monotonic() >= end:
                 raise
+        time.sleep(0.01)
+
+
+def read_shared(path: Path, wait: float = 0.2) -> dict | None:
+    """The JSON a small shared file (playing.json, stop) holds; None when it is not there or is
+    half written. On Windows a read is refused for a moment while the file is replaced or
+    scanned: it is tried again for WAIT seconds, then None. Elsewhere that refusal raises."""
+    end = time.monotonic() + wait
+    while True:
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            return None
+        except PermissionError:
+            if not WINDOWS:
+                raise
+            if time.monotonic() >= end:
+                return None
         time.sleep(0.01)

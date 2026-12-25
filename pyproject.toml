@@ -21,7 +21,7 @@ classifiers = [
 # sounddevice: the mouth's player opens the output device, src/mouth/output.py _sd; base, so a
 # bare wheel can PLAY what it speaks. Its macOS wheel bundles PortAudio.
 # Everything an extra brings is imported through ears.extras.need, which names the extra.
-dependencies = ["numpy", "pyyaml", "httpx", "sounddevice", "sessionplatform>=0.1.0"]
+dependencies = ["numpy", "pyyaml", "httpx", "sounddevice", "sessionplatform>=0.2.0"]
 
 [project.urls]
 Homepage = "https://github.com/sessionkit/sessionvoice"

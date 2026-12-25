@@ -63,7 +63,8 @@ class OpenAISpeech:
     def stream(self, text: str, voice: str, speed: Optional[float]) -> Iterator[np.ndarray]:
         """The line's samples. A connection that breaks before the first one is made once
         more (a server in WSL, asked from Windows, drops one now and then: WinError 10054);
-        after it the error stands, or words would be said twice. A timeout is not a break."""
+        after it the error stands, or words would be said twice. A timeout is not a break,
+        nor is a server that is not there."""
         import time
 
         import httpx
@@ -75,8 +76,8 @@ class OpenAISpeech:
                     begun = True
                     yield block
                 return
-            except httpx.TransportError as e:
-                if last or begun or isinstance(e, httpx.TimeoutException):
+            except (httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError):
+                if last or begun:
                     raise
             time.sleep(RETRY_S)
 

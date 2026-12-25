@@ -67,7 +67,7 @@ from . import level as _level
 from . import mpv as _mpv
 from . import voices as _voices
 from .paths import mouth_dir
-from .paths import OPEN_SAFE, WINDOWS, swap
+from .paths import OPEN_SAFE, WINDOWS, read_shared, swap
 
 
 _SYNTH_KEYS = ("text", "voice", "speed", "backend", "file", "start", "end")
@@ -198,10 +198,7 @@ def _abort(out) -> None:
 
 
 def _read_stop(d: Path) -> Optional[dict]:
-    try:
-        return json.loads((d / "stop").read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):
-        return None
+    return read_shared(d / "stop", wait=0)      # asked again at the next block
 
 
 def _log_dir(item: dict) -> Optional[Path]:
@@ -943,10 +940,7 @@ def _bed_item(x: dict, d: Path) -> dict:
 
 
 def _read_playing(d: Path) -> Optional[dict]:
-    try:
-        return json.loads((d / "playing.json").read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):
-        return None
+    return read_shared(d / "playing.json")
 
 
 def _flags(rec: dict) -> str:

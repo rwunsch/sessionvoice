@@ -65,3 +65,38 @@ def test_a_refusal_is_not_tried_again(server):
     with pytest.raises(RuntimeError, match="400"):
         list(tts.stream("hi", "af_sky", None))
     assert len(asked) == 1
+
+
+def test_a_server_that_is_not_there_is_asked_once(monkeypatch):
+    monkeypatch.setattr(backends, "RETRY_S", 0)
+    asked, real = [], httpx.stream
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: asked.append(a) or real(*a, **k))
+    with socket.create_server(("127.0.0.1", 0)) as s:
+        port = s.getsockname()[1]
+    with pytest.raises(httpx.ConnectError):
+        list(backends.OpenAISpeech("kokoro", f"http://127.0.0.1:{port}/v1", "kokoro").stream("hi", "af_sky", None))
+    assert len(asked) == 1
+
+
+def test_a_shared_file_in_use_on_windows_is_read_again(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from mouth import paths
+    f = tmp_path / "playing.json"
+    f.write_text('{"utt": 1}', encoding="utf-8")
+    refuse, real = [1, 1], Path.read_text
+
+    def read(self, *a, **k):
+        if refuse:
+            refuse.pop()
+            raise PermissionError(13, "in use")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", read)
+    monkeypatch.setattr(paths, "WINDOWS", True)
+    assert paths.read_shared(f) == {"utt": 1}
+    refuse[:] = [1]
+    assert paths.read_shared(f, wait=0) is None
+    refuse[:] = [1]
+    monkeypatch.setattr(paths, "WINDOWS", False)
+    with pytest.raises(PermissionError):
+        paths.read_shared(f)

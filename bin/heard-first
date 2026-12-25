@@ -71,10 +71,17 @@ if not rules:  # the old flags are one rule
     rules.append((a.kind + (":" + a.match if a.match else ""), a.kind, pat, None))
 state = {}
 if a.state and os.path.exists(a.state):
-    try:
-        state = json.load(open(a.state, encoding="utf-8"))
-    except ValueError:
-        state = {}
+    for tries in range(40):                     # Windows: refused while someone replaces or scans it
+        try:
+            with open(a.state, encoding="utf-8") as f:
+                state = json.load(f)
+            break
+        except ValueError:
+            break
+        except PermissionError:
+            if os.name != "nt" or tries == 39:
+                raise
+            time.sleep(0.05)
 in_turn = state.get("in_turn", False)  # a partial seen since the user's last turn
 HIGH_WORDS = 8  # this many words of the user's partials wake a "high" interest agent
 last_line = state.get("last_line")     # the newest mouth line: who spoke last, how keen
@@ -96,7 +103,10 @@ def save():
                     raise
                 why = e
             time.sleep(0.05)
-        os.unlink(tmp)
+        try:
+            os.unlink(tmp)
+        except OSError:                         # held open too: a small file stays
+            pass
         print(f"heard-first: the place in {a.state} is not saved ({why}); a line may come twice", file=sys.stderr, flush=True)
 
 

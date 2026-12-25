@@ -56,7 +56,7 @@ from ears import envnames, heard
 
 from . import sender as _sender
 from . import voices as _voices
-from .paths import OPEN_NOFOLLOW, WINDOWS, mouth_dir, swap
+from .paths import OPEN_NOFOLLOW, WINDOWS, mouth_dir, read_shared, swap
 from .voices import default_voice
 
 
@@ -535,10 +535,7 @@ def _stop_file(d: Path, rec: dict) -> dict:
 
 
 def _playing(d: Path) -> Optional[dict]:
-    try:
-        return json.loads((d / "playing.json").read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):
-        return None
+    return read_shared(d / "playing.json")
 
 
 def _priority(p):
