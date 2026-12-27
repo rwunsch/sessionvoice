@@ -130,7 +130,7 @@ def test_the_body_round_trips_exactly(d):
 
 def test_a_mail_in_use_on_windows_waits_and_is_spoken_later(d, monkeypatch):
     """A virus scanner has the new mail open for a moment: it is read at the next pass, not
-    filed as unreadable (a line was lost for good on a test PC, 2026-12-25)."""
+    filed as unreadable (a line was lost for good on a test PC)."""
     mouth.say("still here", voice="am_echo", d=d, spawn=False)
     real, refuse = Path.read_bytes, [1, 1]
 
