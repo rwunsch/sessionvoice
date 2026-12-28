@@ -399,7 +399,8 @@ def echoes(rec):
 #: word misheard (_misheard_opening).
 SHORT_ANSWERS = frozenset("""
 yes yeah yep yup no nope nah ok okay sure right correct stop wait hold pause cancel quiet
-continue go please never
+continue go ahead do done please never thanks again repeat louder now
+ja nein doch stopp halt warte moment genau danke gut weiter nochmal lauter
 """.split())
 
 
@@ -413,7 +414,8 @@ def _misheard_opening(his, rec):
         return False
     for utt in room.echoed:
         began, _, line = lines_.get(utt, (None, None, ""))
-        if began is not None and abs((_start(rec) or 0) - began) <= OPENING_S and p[n] in _words(line)[1:4]:
+        start = _start(rec)
+        if began is not None and start is not None and abs(start - began) <= OPENING_S and p[n] in _words(line)[1:4]:
             return True
     return False
 

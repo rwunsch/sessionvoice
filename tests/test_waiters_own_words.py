@@ -71,6 +71,12 @@ def test_the_lines_own_opening_misheard_is_not_the_user(tmp_path, opening):
     assert fire(tmp_path, RETYPED.replace("Ada", opening, 1), rules=("turn",)) == (None, 124)
 
 
+@pytest.mark.parametrize("his", ["Do it", "Go ahead", "Thanks", "Not now", "Louder", "Ja", "Nein, warte", "Nochmal"])
+def test_a_short_answer_over_the_lines_opening_is_kept(tmp_path, his):
+    rec, _ = fire(tmp_path, RETYPED.replace("Ada", his, 1), rules=("turn",))
+    assert rec["text"] == his
+
+
 def test_a_line_long_over_eats_nothing(tmp_path):
     again = "The side bar needs a print only layout module. It would need porting, which I can do on a copy."
     rec, _ = fire(tmp_path, again, end=60, span=8)
