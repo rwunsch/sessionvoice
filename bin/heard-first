@@ -137,6 +137,25 @@ def voice_home():
     return mod
 
 
+def ears_mail():
+    """keeper/ears-mail.py, for its Room: it knows which words of a turn are a mouth line
+    coming back (trim_echo) and leaves the user's. Loaded by its path, as home.py is: standard
+    library only, and both ship in the checkout and the plugin."""
+    mod = getattr(ears_mail, "mod", None)
+    if mod is None:
+        import importlib.util
+        f = HERE.parent / "keeper/ears-mail.py"
+        if not f.is_file():
+            print(f"heard-first: no keeper/ears-mail.py at {f}: it tells the mouth's own words from "
+                  "the user's. Run it from a sessionvoice checkout or the plugin", file=sys.stderr)
+            sys.exit(2)
+        spec = importlib.util.spec_from_file_location("_ears_mail", f)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        ears_mail.mod = mod
+    return mod
+
+
 def voice_state_dir() -> Path:
     """voice's state root, as the PACKAGE answers it (ears.home.asked_state_dir, design.md
     D4.1): asked once per process, and exit 2, naming both answers, when the package cannot
@@ -171,6 +190,7 @@ def files():
 # this runs on the system python; change both or neither.
 TAIL_S, ECHO_RUN = 3.0, 0.7
 lines_ = {}  # utt -> [start_t, end_t or None, text]
+room = ears_mail().Room()  # the same lines, as the mail service keeps them: see own_cut()
 
 
 def _words(text):
@@ -315,9 +335,12 @@ def speaker_ok(rec):
 
 def _start(rec):
     """When the user's words began: a turn's (or partial's) ts is when it ENDED; t0..t1
-    is its span on the keeper's clock. A turn already in flight when a line is
+    is its span on the keeper's clock; own_cut() knows better where the mouth's words came
+    first (words_began). A turn already in flight when a line is
     queued is not a reply to it (else the user's answer to one agent wakes another,
     because it ended 2.6 s after the other's line was queued)."""
+    if rec.get("words_began") is not None:
+        return rec["words_began"]
     t = _t(rec)
     try:
         span = float(rec["t1"]) - float(rec["t0"])
@@ -341,6 +364,7 @@ def addressed(text):
 
 def note_mouth(rec):
     global last_line, words_since
+    room.note(rec)
     k = rec.get("kind")
     if k in ("saying", "said") and rec.get("agent"):
         agents_.add(str(rec["agent"]).lower())
@@ -369,6 +393,51 @@ def _near_mouth(rec):
 def echoes(rec):
     text = str(rec.get("text") or "")
     return any(is_echo(text, line) for _, line in _near_mouth(rec))
+
+
+#: A user's whole answer in a word or two, said over a line's first word: never taken for that
+#: word misheard (_misheard_opening).
+SHORT_ANSWERS = frozenset("""
+yes yeah yep yup no nope nah ok okay sure right correct stop wait hold pause cancel quiet
+continue go please never
+""".split())
+
+
+def _misheard_opening(his, rec):
+    """HIS, the one to three words left before the echo, is the line's own opening misheard
+    ("Headless here, ..." for "Atlas here. ..."): the turn began as the line did, and the echo goes on at the
+    line's second to fourth word. Never where one of them is a SHORT_ANSWERS word."""
+    w, p = _words(his), _words(str(rec.get("text") or ""))
+    n = len(w)
+    if not 0 < n <= 3 or p[:n] != w or n >= len(p) or SHORT_ANSWERS & set(w):
+        return False
+    for utt in room.echoed:
+        began, _, line = lines_.get(utt, (None, None, ""))
+        if began is not None and abs((_start(rec) or 0) - began) <= OPENING_S and p[n] in _words(line)[1:4]:
+            return True
+    return False
+
+
+#: a line's row is written before its sound starts, so its echo begins up to this much later
+OPENING_S = 5.0
+
+
+def own_cut(rec):
+    """A turn that holds the mouth's words: REC with them cut out and True, or False when nothing
+    of the user's is left. None: no line found in it (the rules below then judge it whole).
+    One turn often holds both, the line and the answer to it: judged whole, it either woke the
+    seat with its own words as if the user had said them, or the answer was dropped with the
+    echo (Windows, laptop speakers: 19 and 1 of 39 such turns in a day). REC keeps the
+    whole as `heard_text`, and `echo_words` says how many words went."""
+    his, began, cuts = room.trim_echo(rec)
+    if not cuts:
+        return None
+    if not his.strip() or _misheard_opening(his, rec):
+        return False
+    if len(_words(his)) <= 3 and not SHORT_ANSWERS & set(_words(his)) and sidecar_echo(rec):
+        return False
+    rec.update(heard_text=rec["text"], text=his, echo_words=sum(n for _, _, n in cuts), words_began=began)
+    return True
 
 
 def sidecar_echo(rec):
@@ -435,9 +504,16 @@ while True:
             text = str(rec.get("text") or "")
             kind = rec.get("kind")
             mic = rec.get("source", "mic") in sources
-            if kind in ("partial", "turn") and mic and not a.echo and echoes(rec):
+            cut = own_cut(rec) if kind == "turn" and mic and not a.echo and text.strip() else None
+            if cut is False:
+                continue  # all of it was the mouth's
+            if cut is None and kind == "turn" and mic and _near_mouth(rec):
+                rec["near_mouth"] = True  # said over a mouth line or right after it, and nothing cut: it may hold its words
+            text = str(rec.get("text") or "")
+            if kind in ("partial", "turn") and mic and not a.echo and cut is None and echoes(rec):
                 continue
-            if kind in ("partial", "turn") and mic and not a.echo and text.strip() and sidecar_echo(rec):
+            if (kind in ("partial", "turn") and mic and not a.echo and cut is None and text.strip()
+                    and sidecar_echo(rec)):
                 continue  # the side-car heard this machine's mouth in it
             if (allowed or excluded) and kind in ("partial", "turn") and mic and text.strip():
                 ok, rec["speaker"] = speaker_ok(rec)

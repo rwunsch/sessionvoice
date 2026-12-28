@@ -10,6 +10,15 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+### Fixed: an agent that listens with `heard-first` heard its own voice as the user's
+
+- On open speakers the mic hears the agent. Where whisper spelled its line another
+  way, or its line and the answer came as one turn, `heard-first` woke the agent
+  with its own words, or dropped the answer with them. It now cuts them out as
+  `ears-mail` does and gives the rest: `text` is the user's words, `heard_text` the
+  whole turn, `echo_words` how many words went. A turn over or right after a line
+  from which nothing was cut carries `near_mouth`: it may still hold its words.
+
 ### Added: the heartbeat says when microphone audio went missing
 
 - On the mic, a `heartbeat` line carries `input_missing_s`, the seconds of audio
