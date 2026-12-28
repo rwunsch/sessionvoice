@@ -10,9 +10,9 @@ import time
 
 import numpy as np
 import pytest
+from test_mouth import PullingSd, kind, say
 
-from mouth import output
-from test_mouth import PullingSd
+from mouth import output, player
 
 RATE = 24000
 
@@ -65,3 +65,51 @@ def test_a_stop_that_returns_is_waited_for(monkeypatch):
     out.write(np.zeros(2400, dtype=np.float32))
     out.drain()
     assert sd.streams and not sd.streams[-1].run   # aborted and closed, as before
+
+
+# -- a stop left hanging: the player restarts before the next line ------------
+#
+# 2026-12-25 and 2026-12-28: the stop hung, the drain went on (above), and the
+# next line's open then waited on the same CoreAudio lock until the watchdog
+# killed the player; the line it had taken was lost.
+
+@pytest.fixture
+def clean_stuck(monkeypatch):
+    monkeypatch.setattr(output, "_stuck_stops", [])
+    yield output._stuck_stops
+
+
+def test_a_hanging_stop_is_remembered_until_it_ends(hanging, clean_stuck):
+    out = output.DeviceOut("MacBook Pro Speakers", RATE)
+    out.write(np.zeros(2400, dtype=np.float32))
+    out.drain()
+    assert output.stop_stuck() is True
+    hanging.release.set()
+    assert output.stop_stuck(grace_s=5.0) is False   # it ended within the grace
+    assert clean_stuck == []
+
+
+def test_a_stop_that_returns_leaves_nothing_stuck(monkeypatch, clean_stuck):
+    sd = PullingSd()
+    monkeypatch.setattr(output, "_sd", lambda: sd)
+    out = output.DeviceOut("MacBook Pro Speakers", RATE)
+    out.write(np.zeros(2400, dtype=np.float32))
+    out.drain()
+    assert output.stop_stuck() is False
+
+
+def test_the_player_restarts_before_taking_the_next_line(tmp_path, monkeypatch, capsys):
+    d, logs = tmp_path / "mouth", tmp_path / "logs"
+    monkeypatch.setenv("MOUTH_DIR", str(d))
+    monkeypatch.setenv("MOUTH_LOG_DIR", str(logs))
+    monkeypatch.setenv("MOUTH_RESUME_S", "0")
+    exits = []
+    monkeypatch.setattr(output, "stop_stuck", lambda grace_s=0.0: True)
+    monkeypatch.setattr(player, "_exit_for_restart", lambda: exits.append(1))
+    utt = say("the next line")["utt"]
+    rc = player.serve(d=d, idle_exit_s=0.3)
+    assert (rc, exits) == (player.STUCK_EXIT, [1])
+    assert "restarts before the next line" in capsys.readouterr().err
+    assert utt not in kind(logs, "said")        # not played, not lost
+    assert [x.get("utt") for x in player._box.Queue(d).lines()] == [utt]   # still queued
+    assert not (d / "player.pid").exists()      # the lock let go for the next player

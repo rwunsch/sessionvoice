@@ -1183,6 +1183,25 @@ def _warn_retired() -> None:
         pass
 
 
+class _StopStuck(Exception):
+    """A stop after the last line still hangs in CoreAudio: the player leaves."""
+
+
+#: How long the loop waits for a left-behind stop before it restarts the player.
+STUCK_GRACE_S = 4.0
+
+#: The exit status of that restart. launchd (KeepAlive) starts the player again.
+STUCK_EXIT = 75
+
+
+def _exit_for_restart() -> None:
+    """Leave at once, without the interpreter's shutdown: sounddevice's atexit
+    Pa_Terminate() would wait on the very lock the stuck stop holds."""
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(STUCK_EXIT)
+
+
 def serve(d: Optional[Path] = None, idle_exit_s: Optional[float] = None, poll_s: float = 0.02) -> int:
     """Play the queue until it has been empty ``idle_exit_s``. 0 if another player holds the lock."""
     d = d or mouth_dir()
@@ -1226,8 +1245,12 @@ def serve(d: Optional[Path] = None, idle_exit_s: Optional[float] = None, poll_s:
                         pass
                     return
 
+        stuck = False
         try:
             while True:
+                if _output.stop_stuck(STUCK_GRACE_S):
+                    # before the next line is taken: it stays queued for the new player
+                    raise _StopStuck
                 f, held = _next(d, q, beds)
                 if f is None:
                     beds.lines_done()   # nothing playable: the beds' say cause lets go
@@ -1311,10 +1334,17 @@ def serve(d: Optional[Path] = None, idle_exit_s: Optional[float] = None, poll_s:
                 print(json.dumps({k: rec.get(k) for k in ("seq", "utt", "reason", "played_s", "dur_s")}),
                       flush=True)
                 idle_since = time.monotonic()
+        except _StopStuck:
+            stuck = True
+            print("mouth: a stop is still stuck in CoreAudio; the player restarts "
+                  "before the next line", file=sys.stderr, flush=True)
         finally:
             (d / "player.pid").unlink(missing_ok=True)
             fcntl.flock(lock_fd, fcntl.LOCK_UN)
             os.close(lock_fd)
+        if stuck:
+            _exit_for_restart()
+            return STUCK_EXIT   # only where a test replaced the exit
         # A say that landed while we were letting go saw the lock held and did
         # not start a player: look once more before leaving.
         if not q.lines():

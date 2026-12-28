@@ -391,13 +391,17 @@ class DeviceOut:
 
     def _abort_bounded(self) -> None:
         """abort() on a thread, waited for at most ``abort_wait_s``. A stop
-        that hangs is left behind: the line has played, so it is not lost."""
+        that hangs is left behind: the line has played, so it is not lost.
+        It is kept in ``_stuck_stops``: the player must not open the next
+        stream while it hangs (see :func:`stop_stuck`)."""
         t = threading.Thread(target=self.abort, daemon=True, name="mouth-abort")
         t.start()
         t.join(self.abort_wait_s)
         if t.is_alive():
+            _stuck_stops.append(t)
             print(f"mouth: stopping {self.name!r} hung past {self.abort_wait_s:.0f}s; "
-                  "the player goes on without it", file=sys.stderr, flush=True)
+                  "the player restarts before the next line unless it ends",
+                  file=sys.stderr, flush=True)
 
     def abort(self) -> None:
         global _open_streams
@@ -413,6 +417,24 @@ class DeviceOut:
                     if self._counted:
                         self._counted = False
                         _open_streams -= 1
+
+
+#: Stops that outlived ``DeviceOut.abort_wait_s``, still inside CoreAudio.
+_stuck_stops: list = []
+
+
+def stop_stuck(grace_s: float = 0.0) -> bool:
+    """True while a left-behind stop still hangs, after waiting up to
+    ``grace_s`` for it to end. A hung stop holds CoreAudio's device lock, and
+    the next stream's open then waits on that lock for good (seen twice, on
+    2026-12-25 and 2026-12-28: the open hung until the watchdog killed the
+    player 78 s later, and the line it had taken was lost). Only a new
+    process gets a fresh CoreAudio, so the player restarts instead."""
+    end = time.monotonic() + grace_s
+    for t in list(_stuck_stops):
+        t.join(max(0.0, end - time.monotonic()))
+    _stuck_stops[:] = [t for t in _stuck_stops if t.is_alive()]
+    return bool(_stuck_stops)
 
 
 # -- a live call: call:<N> -----------------------------------------------------

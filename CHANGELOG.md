@@ -16,6 +16,12 @@ All notable changes to sessionvoice are documented here. The format is
   one second for it. CoreAudio's stop waits on the device's own lock, and
   an overloaded device once held it for minutes: the mouth went silent with
   lines queued behind it. Now it logs the hang and plays the next line.
+- A stop that is still stuck makes the mouth restart before it takes the
+  next line. The stuck stop holds the device's lock, and opening the next
+  line waited on it until the watchdog killed the mouth, 78 seconds later,
+  losing that line. Now the mouth waits up to four more seconds, then exits
+  and is started again. The next line stays queued and plays after the
+  restart.
 
 ## [0.4.0] - 2026-11-16
 
