@@ -10,6 +10,13 @@ All notable changes to sessionvoice are documented here. The format is
 
 ## [Unreleased]
 
+### Fixed: a microphone that was unplugged for a moment stayed off for minutes (Linux, Windows)
+
+- `ears.keeper` made the same input wait up to 5 minutes after it came back, when the room had
+  been quiet before it went: the end of its capture counted as a failure. An input that went away
+  now starts again as soon as it is back and stable. One that fails while plugged in still waits,
+  30 s doubling to 5 minutes. `keeper/ears-keeper.sh` (macOS) is unchanged.
+
 ### Fixed: an agent that listens with `heard-first` heard its own voice as the user's
 
 - On open speakers the mic hears the agent. Where whisper spelled its line another

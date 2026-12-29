@@ -149,6 +149,7 @@ class Keeper:
         # speech to text, and the wait before a restart
         self.stt_fails, self.room_heard, self.room_input = 0, False, ""
         self.wait, self.wait_until, self.wait_on = 0.0, 0.0, ""
+        self.went = False                  # the input went away since the last start
         self.lag_mailed: Optional[float] = None
         self.speakers_none = self.speakers_silent = 0
         # call-ears
@@ -348,7 +349,7 @@ class Keeper:
             self.children.append(self.spawn(self.capture_argv(device, stop), "ears-keeper-capture.log"))
         except OSError as e:
             self.note(f"the capture did not start: {e}")
-        self.room_input = device
+        self.room_input, self.went = device, False
         self.sleep(3)
         self.look()
         if self.room():
@@ -460,7 +461,8 @@ class Keeper:
 
     def stopped(self, row: dict) -> None:
         """The room's capture ended. Failing speech to text, twice in a row, is DEAF; and any
-        end nobody asked for, after hearing nothing, makes the next start wait: 30 s, doubling."""
+        end nobody asked for, after hearing nothing, makes the next start wait: 30 s, doubling.
+        Not when the input itself went away: that is why it ended, and its return is news."""
         heard_any, self.room_heard = self.room_heard, False
         status, why = rows.stt_failed(row), row.get("reason")
         if status is None:
@@ -474,7 +476,7 @@ class Keeper:
             return
         least, most = self.s.backoff
         last = self.wait if self.wait_on == self.room_input else 0
-        self.wait = 0.0 if heard_any else min(most, max(least, last * 2))
+        self.wait = 0.0 if heard_any or self.went else min(most, max(least, last * 2))
         self.wait_until, self.wait_on = self.clock() + self.wait, self.room_input
         if self.wait:
             self.note(f"capture ended ({why}) and heard nothing: next start in {self.wait:g}s")
@@ -747,6 +749,8 @@ class Keeper:
             self.target, self.seen, self.wait, self.wait_until = target, 0, 0.0, 0.0
         there = bool(target) and target.lower() in (n.lower() for n in self.inputs)
         self.seen = self.seen + 1 if there else 0
+        if not there:
+            self.went, self.wait, self.wait_until = True, 0.0, 0.0
         if not there or self.seen < self.s.stable:
             return
         room = self.room()

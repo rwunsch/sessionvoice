@@ -337,6 +337,59 @@ def test_a_new_input_does_not_wait_for_the_old_ones_failure(world):
     assert w.started == [JABRA, ARRAY]
 
 
+def _failed_twice(w):
+    """The capture failed until the next start waits 60 s."""
+    w.stopped(reason="error")
+    w.ticks(31)
+    w.stopped(reason="error")
+    w.ticks(1)
+    assert "next start in 60s" in w.notes[-1]
+    return len(w.started)
+
+
+def test_an_input_that_went_away_and_came_back_does_not_wait(world):
+    """A mic unplugged for seconds held its own return back for minutes: a quiet room heard
+    nothing before it, so its capture's end armed the wait of a broken one."""
+    w = world(conf={"input": JABRA}).up()
+    n = _failed_twice(w)
+    w.inputs = [ARRAY]
+    w.ticks(3)
+    w.inputs = [ARRAY, JABRA]
+    w.ticks(2)
+    assert w.started[n:] == [JABRA]
+
+
+def test_the_end_of_a_capture_that_lost_its_input_arms_no_wait(world):
+    # its last row comes after the input went (or even after it is back)
+    for back_first in (False, True):
+        w = world(conf={"input": JABRA}).up()
+        n = len(w.started)
+        w.inputs = [ARRAY]
+        w.ticks(2)
+        if back_first:
+            w.inputs = [ARRAY, JABRA]
+        w.stopped(error="SourceError: input device delivered no audio for 5s")
+        w.ticks(1)
+        w.inputs = [ARRAY, JABRA]
+        w.ticks(2)
+        assert w.started[n:] == [JABRA], back_first
+        assert not any("next start in" in x for x in w.notes)
+
+
+def test_an_input_that_is_back_but_still_fails_waits_again(world):
+    w = world(conf={"input": JABRA}).up()
+    n = _failed_twice(w)
+    w.inputs = [ARRAY]
+    w.ticks(2)
+    w.inputs = [ARRAY, JABRA]
+    w.ticks(2)
+    w.stopped(reason="error")
+    w.ticks(29)
+    assert w.started[n:] == [JABRA] and "next start in 30s" in w.notes[-1]
+    w.ticks(3)
+    assert w.started[n:] == [JABRA, JABRA]
+
+
 def test_a_capture_that_heard_restarts_at_once(world):
     w = world().up()
     w.row(kind="partial", text="hello")
