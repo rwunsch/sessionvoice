@@ -7,6 +7,8 @@ import json
 import sys
 from pathlib import Path
 
+from ears import boxes
+
 from . import FIND_MATCHES, NoAudio, again, amend, play, play_many, retract, say, status, stop
 
 #: The verbs that write a drop notice in their own process, so mark it as the mouth
@@ -32,6 +34,11 @@ All three are asked of CoreAudio live; what is unknown is left out.
 With no output device it exits 1 with one line on stderr naming the cause
 and the fix (--json still prints its object). With no PortAudio it exits 1
 with one line naming how to install it."""
+
+
+#: What refuses a line before it is queued: one line on stderr and exit 2, never a traceback.
+#: No `message` (or no box from it) is one: the mouth's box is sessionmail's to make.
+REFUSED = (ValueError, TimeoutError, boxes.NoMessage, boxes.NoBox)
 
 
 def _can_play(device) -> bool:
@@ -76,7 +83,7 @@ def _play_one(a, source: str, cascaded=None) -> int:
     ``cascaded``: the caller's cascade already read (``--find``), else ``play`` reads it."""
     try:
         r = play(source, wait=a.wait, cascaded=cascaded, **_play_kw(a))
-    except (ValueError, TimeoutError) as e:
+    except REFUSED as e:
         print(str(e), file=sys.stderr)
         return 2
     print(json.dumps(r) if a.wait else r["utt"])
@@ -153,7 +160,7 @@ def _play_find(a) -> int:
 
     try:
         rs = play_many([m.url for m in matches], skip=skip, cascaded=cascaded, **_play_kw(a))
-    except (ValueError, TimeoutError) as e:
+    except REFUSED as e:
         print(str(e), file=sys.stderr)
         return 2
     for r in rs:
@@ -438,7 +445,7 @@ def main(argv=None) -> int:
                     hold=a.hold, expires_s=a.expires, interest=a.interest,
                     in_reply_to=a.in_reply_to, volume=a.volume, normalize=a.normalize,
                     lead_s=a.lead, barge_words=a.barge_words, cap=not a.long, alert=a.alert)
-        except (ValueError, TimeoutError) as e:
+        except REFUSED as e:
             print(str(e), file=sys.stderr)
             return 2
         print(json.dumps(r) if a.wait else r["utt"])
@@ -462,7 +469,7 @@ def main(argv=None) -> int:
     if a.cmd in ("amend", "retract"):
         try:
             r = amend(a.utt, " ".join(a.text)) if a.cmd == "amend" else retract(a.utt)
-        except ValueError as e:
+        except REFUSED as e:
             print(str(e), file=sys.stderr)
             return 2
         print(json.dumps(r))
@@ -476,7 +483,7 @@ def main(argv=None) -> int:
         except NoAudio as e:
             print(str(e), file=sys.stderr)
             return 3
-        except ValueError as e:
+        except REFUSED as e:
             print(str(e), file=sys.stderr)
             return 2
         print(json.dumps({k: r.get(k) for k in ("utt", "again_of", "again_from", "again_why",

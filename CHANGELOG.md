@@ -16,6 +16,10 @@ All notable changes to sessionvoice are documented here. The format is
   been quiet before it went: the end of its capture counted as a failure. An input that went away
   now starts again as soon as it is back and stable. One that fails while plugged in still waits,
   30 s doubling to 5 minutes. `keeper/ears-keeper.sh` (macOS) is unchanged.
+### Fixed: `mouth say` without sessionmail ended in a traceback
+
+- With no `message` on the host, `mouth say`, `play`, `again`, `amend` and `retract` print one
+  line that says what to install, and exit 2 like every other refusal (it was exit 1).
 
 ### Fixed: an agent that listens with `heard-first` heard its own voice as the user's
 
